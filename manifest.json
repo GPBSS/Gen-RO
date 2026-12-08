@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Nishant Roblox Generator",
+  "version": "2.2.6",
+  "description": "Nishant Roblox Generator: a red N-sword button on roblox.com opens a side-menu panel that fills the signup form, keeps any number of accounts as user:pass:cookie with one-click export, opens each in its own signed-in tab, logs in saved user:pass accounts, logs ticked accounts out of their other devices, changes their passwords, and checks that the saved logins are still alive.",
+  "permissions": ["storage", "unlimitedStorage", "cookies", "declarativeNetRequest", "webRequest", "alarms"],
+  "host_permissions": ["https://*.roblox.com/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://www.roblox.com/*", "https://roblox.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "Nishant Roblox Generator",
+    "default_icon": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png" }
+  },
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" }
+}
