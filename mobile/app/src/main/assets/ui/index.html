@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nishant Roblox Generator</title>
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header><div class="logo">N</div><div><b>Nishant Roblox Generator</b><small id="sub">0 accounts</small></div></header>
+<main>
+<section id="p-create" class="page on">
+  <label>Accounts to create<input id="count" type="number" min="1" max="100"></label>
+  <label>Birthday
+    <select id="bmode"><option value="fixed">Same date for all</option><option value="random">Random per account</option></select></label>
+  <div id="bfixed"><input id="birthday" type="date"></div>
+  <div id="brand" class="row"><label>Youngest<input id="ageMin" type="number" min="13" max="80"></label><label>Oldest<input id="ageMax" type="number" min="13" max="80"></label></div>
+  <label>Username style
+    <select id="ustyle"><option value="words">Names like Cort3xR3b3lSpar92962</option><option value="format">My own format</option></select></label>
+  <div id="ufmt"><input id="uformat" placeholder="nispo_xxxx"><small>each x becomes a random letter or digit</small></div>
+  <label>Group for new accounts<input id="batchTag" maxlength="24" placeholder="optional"></label>
+  <button class="big" id="go">Create accounts</button>
+  <p class="note">A Roblox window opens over the app. If a CAPTCHA shows, solve it yourself - the app waits for you.</p>
+</section>
+
+<section id="p-accounts" class="page">
+  <div class="row"><select id="tagFilter"></select><select id="fmt"><option value="full">user:pass:cookie</option><option value="userpass">user:pass</option><option value="cookie">cookie only</option></select></div>
+  <div class="row"><button id="selAll">Select all</button><button id="copyBtn">Copy</button><button id="shareBtn">Export</button></div>
+  <div class="row"><button id="checkBtn">Check alive</button><button id="tagBtn">Set group</button><button id="delBtn" class="danger">Delete</button></div>
+  <div class="row"><button id="importBtn">Import</button></div>
+  <div id="importBox" class="card hide"><textarea id="importText" rows="5" placeholder="user:pass:cookie, one per line"></textarea><div class="row"><button id="importGo">Add</button><button id="importNo">Cancel</button></div></div>
+  <div id="tagBox" class="card hide"><input id="tagName" maxlength="24" placeholder="group name (empty = remove)"><div class="row"><button id="tagApply">Apply</button><button id="tagNo">Cancel</button></div></div>
+  <div id="list"></div>
+</section>
+
+<section id="p-password" class="page">
+  <p class="note">Tick accounts on the Accounts tab first. <b id="selCount1">0</b> selected.</p>
+  <label>New password<select id="pwmode"><option value="random">Random for each</option><option value="same">Same for all</option></select></label>
+  <input id="pw" class="hide" placeholder="new password (8+ characters)">
+  <button class="big" id="pwGo">Change passwords</button>
+</section>
+
+<section id="p-logout" class="page">
+  <p class="note">Tick accounts on the Accounts tab first. <b id="selCount2">0</b> selected.</p>
+  <button class="big" id="loGo">Log out of all other devices</button>
+</section>
+
+<section id="runbox" class="card hide">
+  <div class="row"><b id="runtitle">Working</b><span id="runnum"></span></div>
+  <div class="bar"><i id="runbar"></i></div>
+  <button id="stopBtn" class="danger">Stop</button>
+</section>
+<div id="log"></div>
+</main>
+<nav id="tabs">
+  <button data-p="create" class="on">Create</button><button data-p="accounts">Accounts</button><button data-p="password">Password</button><button data-p="logout">Logout</button>
+</nav>
+<div id="toast"></div>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body></html>
