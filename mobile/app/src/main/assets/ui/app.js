@@ -37,6 +37,7 @@
   };
   Engine.onProgress = (p) => {
     $("#runbox").classList.toggle("hide", !p.running);
+    if (!p.running) $("#manual").classList.add("hide");
     $("#runtitle").textContent = { signup: "Creating", password: "Changing passwords", logout: "Logging out", check: "Checking" }[p.kind] || "Working";
     $("#runnum").textContent = `${p.done}/${p.total}  ·  ${p.ok} ok, ${p.failed} failed`;
     $("#runbar").style.width = (p.total ? (100 * p.done) / p.total : 0) + "%";
@@ -96,8 +97,21 @@
   $("#tagApply").onclick = () => { Store.setTag([...sel], $("#tagName").value.trim().slice(0, 24)); $("#tagBox").classList.add("hide"); render(); };
 
   /* runs */
+  Engine.manualAsk = (info, res) => {
+    $("#mLabel").textContent = info.label;
+    $("#mBday").textContent = info.birthday;
+    $("#mUser").value = info.username;
+    $("#mPass").value = info.password;
+    $("#manual").classList.remove("hide");
+    const end = (v) => { $("#manual").classList.add("hide"); res(v); };
+    $("#mDone").onclick = () => end("done");
+    $("#mSkip").onclick = () => end("skip");
+    $("#mCopyU").onclick = () => native("copy", { text: info.username }).then(() => toast("Username copied"));
+    $("#mCopyP").onclick = () => native("copy", { text: info.password }).then(() => toast("Password copied"));
+    $("#mOpen").onclick = () => native("openUrl", { url: "https://www.roblox.com/CreateAccount" });
+  };
   $("#go").onclick = guard(async () => {
-    Engine.start_signup({ count: Number($("#count").value), birthdayMode: $("#bmode").value, birthday: $("#birthday").value, ageMin: Number($("#ageMin").value), ageMax: Number($("#ageMax").value), usernameStyle: $("#ustyle").value, usernameFormat: $("#uformat").value.trim(), batchTag: $("#batchTag").value });
+    (($("#where").value === "browser") ? Engine.start_manual : Engine.start_signup)({ count: Number($("#count").value), birthdayMode: $("#bmode").value, birthday: $("#birthday").value, ageMin: Number($("#ageMin").value), ageMax: Number($("#ageMax").value), usernameStyle: $("#ustyle").value, usernameFormat: $("#uformat").value.trim(), batchTag: $("#batchTag").value });
   });
   $("#pwGo").onclick = guard(async () => Engine.start_password({ usernames: [...sel], mode: $("#pwmode").value, password: $("#pw").value }));
   $("#loGo").onclick = guard(async () => Engine.start_logout({ usernames: [...sel] }));

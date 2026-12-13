@@ -16,6 +16,8 @@
     <select id="ustyle"><option value="words">Names like Cort3xR3b3lSpar92962</option><option value="format">My own format</option></select></label>
   <div id="ufmt"><input id="uformat" placeholder="nispo_xxxx"><small>each x becomes a random letter or digit</small></div>
   <label>Group for new accounts<input id="batchTag" maxlength="24" placeholder="optional"></label>
+  <label>Where do you solve the CAPTCHA?
+    <select id="where"><option value="browser">In my phone's browser (recommended)</option><option value="app">Inside this app</option></select></label>
   <button class="big" id="go">Create accounts</button>
   <p class="note">A Roblox window opens over the app. If a CAPTCHA shows, solve it yourself - the app waits for you.</p>
 </section>
@@ -42,6 +44,15 @@
   <button class="big" id="loGo">Log out of all other devices</button>
 </section>
 
+<section id="manual" class="card hide">
+  <b id="mLabel"></b>
+  <p class="note">Your browser opened Roblox. Sign up with:</p>
+  <div class="row"><small>Birthday</small><b id="mBday"></b></div>
+  <div class="row"><input id="mUser" readonly><button id="mCopyU">Copy</button></div>
+  <div class="row"><input id="mPass" readonly><button id="mCopyP">Copy</button></div>
+  <div class="row"><button id="mOpen">Open Roblox again</button></div>
+  <div class="row"><button id="mDone" class="big" style="margin:0">I created it</button><button id="mSkip" class="danger">Skip</button></div>
+</section>
 <section id="runbox" class="card hide">
   <div class="row"><b id="runtitle">Working</b><span id="runnum"></span></div>
   <div class="bar"><i id="runbar"></i></div>

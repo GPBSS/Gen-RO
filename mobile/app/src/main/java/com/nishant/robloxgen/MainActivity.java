@@ -6,6 +6,7 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
+import android.net.Uri;
 import android.net.http.SslError;
 import android.os.Bundle;
 import android.os.Handler;
@@ -273,6 +274,16 @@ public class MainActivity extends Activity {
                 send.putExtra(Intent.EXTRA_SUBJECT, a.optString("name", "accounts.txt"));
                 send.putExtra(Intent.EXTRA_TEXT, a.getString("text"));
                 startActivity(Intent.createChooser(send, "Export accounts"));
+                resolve(id, "true");
+                break;
+            }
+            case "openUrl": {
+                String u = a.getString("url");
+                if (!u.startsWith("https://www.roblox.com/")) {
+                    resolve(id, "false");
+                    break;
+                }
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u)));
                 resolve(id, "true");
                 break;
             }

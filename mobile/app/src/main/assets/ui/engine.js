@@ -357,6 +357,7 @@ window.__nrg=N;return 1;})()`;
       const r = Engine.run;
       if (!r) return;
       r.stop = true;
+      if (r.cancelAsk) r.cancelAsk();
       Engine.log("Stopping...", "warn");
     },
     async _each(r, items, worker) {
@@ -389,6 +390,49 @@ window.__nrg=N;return 1;})()`;
       Engine.log(`Creating ${count} account${count > 1 ? "s" : ""}. Solve the CAPTCHA in the Roblox window when it shows up.`);
       const items = Array.from({ length: count }, (_, i) => ({ label: `Account ${i + 1} of ${count}` }));
       Engine._each(r, items, (it) => Engine.signupOne(r, it, s)).then(() => Engine._end(r, r.stop ? "Stopped." : undefined)).catch((e) => {
+        Engine.log(String((e && e.message) || e), "err");
+        Engine._end(r, "Run ended with an error.");
+      });
+    },
+
+    /* ----- create accounts in the phone's own browser: the app makes the details, you do the signup and CAPTCHA there ----- */
+    manualAsk: null, // set by the screen: (info) => Promise<"done"|"skip">
+    start_manual(s) {
+      Store.saveSettings(s);
+      s = Store.settings();
+      let bad = null;
+      if (s.birthdayMode === "random") {
+        const lo = Number(s.ageMin);
+        const hi = Number(s.ageMax);
+        if (!(Number.isInteger(lo) && Number.isInteger(hi) && lo >= 13 && hi <= 80 && lo <= hi)) bad = "Ages: whole numbers from 13 to 80, youngest not above oldest.";
+      } else if (!parseBirthday(s.birthday)) bad = "Pick a valid birthday first.";
+      if (!bad && s.usernameStyle === "format") bad = checkFormat(s.usernameFormat);
+      if (bad) throw new Error(bad);
+      const count = Math.max(1, Math.min(100, Number(s.count) || 1));
+      const r = Engine._begin("signup", count);
+      Engine.log(`Your browser will open ${count} time${count > 1 ? "s" : ""}. Sign up there with the details shown, then come back and press "I created it".`);
+      const items = Array.from({ length: count }, (_, i) => ({ label: `Account ${i + 1} of ${count}` }));
+      Engine._each(r, items, async (it) => {
+        const username = makeName(s);
+        const password = makePassword();
+        const birthday = s.birthdayMode === "random" ? randomBirthday(Number(s.ageMin), Number(s.ageMax)) : s.birthday;
+        const tag = String(s.batchTag || "").trim().slice(0, 24);
+        await native("openUrl", { url: SIGNUP_URL });
+        const answer = await new Promise((res) => {
+          r.cancelAsk = () => res("skip");
+          Engine.manualAsk({ label: it.label, username, password, birthday }, res);
+        });
+        if (r.stop) throw new Stopped();
+        if (answer !== "done") {
+          Engine.log(`${it.label} (${username}): skipped`, "warn");
+          return false;
+        }
+        Store.upsert({ username, password, cookie: "", birthday, tag });
+        Store.setMeta(username, { note: "made in your browser - no saved login yet" });
+        Engine.log(`${it.label}: saved ${username} (no login cookie - add one later with Import if you want password change / logout)`, "ok");
+        Engine.onAccounts(Store.list());
+        return true;
+      }).then(() => Engine._end(r, r.stop ? "Stopped." : undefined)).catch((e) => {
         Engine.log(String((e && e.message) || e), "err");
         Engine._end(r, "Run ended with an error.");
       });
