@@ -13,11 +13,15 @@
   <div id="bfixed"><input id="birthday" type="date"></div>
   <div id="brand" class="row"><label>Youngest<input id="ageMin" type="number" min="13" max="80"></label><label>Oldest<input id="ageMax" type="number" min="13" max="80"></label></div>
   <label>Username style
-    <select id="ustyle"><option value="words">Names like Cort3xR3b3lSpar92962</option><option value="format">My own format</option></select></label>
+    <select id="ustyle"><option value="words">Names like Cort3xR3b3lSpar92962</option><option value="mix">My words + random letters</option><option value="format">My own format</option></select></label>
   <div id="ufmt"><input id="uformat" placeholder="nispo_xxxx"><small>each x becomes a random letter or digit</small></div>
+  <div id="umix" class="hide">
+    <label>Words 1 (x1) - separate with commas<input id="mixA" placeholder="carter, jason, mike"></label>
+    <label>Words 2 (x2)<input id="mixB" placeholder="level, king, pro"></label>
+    <div class="row"><label>Random letters, fewest<input id="mixMin" type="number" min="0" max="10"></label><label>most<input id="mixMax" type="number" min="0" max="10"></label></div>
+    <small id="mixPreview"></small>
+  </div>
   <label>Group for new accounts<input id="batchTag" maxlength="24" placeholder="optional"></label>
-  <label>Where do you solve the CAPTCHA?
-    <select id="where"><option value="browser">In my phone's browser (recommended)</option><option value="app">Inside this app</option></select></label>
   <label>Roblox window look
     <select id="look"><option value="phone">Phone - the normal view</option><option value="desktop">Desktop site</option></select></label>
   <button class="big" id="go">Create accounts</button>
@@ -47,16 +51,6 @@
   <button class="big" id="loGo">Log out of all other devices</button>
 </section>
 
-<section id="manual" class="card hide">
-  <b id="mLabel"></b>
-  <p class="note">Your browser opened Roblox. Sign up with:</p>
-  <div class="row"><small>Birthday</small><b id="mBday"></b></div>
-  <div class="row"><input id="mUser" readonly><button id="mCopyU">Copy</button></div>
-  <div class="row"><input id="mPass" readonly><button id="mCopyP">Copy</button></div>
-  <input id="mCookie" placeholder="login cookie (optional, can be added later)">
-  <div class="row"><button id="mOpen">Open Roblox again</button></div>
-  <div class="row"><button id="mDone" class="big" style="margin:0">I created it</button><button id="mSkip" class="danger">Skip</button></div>
-</section>
 <section id="runbox" class="card hide">
   <div class="row"><b id="runtitle">Working</b><span id="runnum"></span></div>
   <div class="bar"><i id="runbar"></i></div>

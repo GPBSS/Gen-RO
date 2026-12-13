@@ -67,7 +67,41 @@
     }
     return pickOf(NAME_WORDS) + randomText(4, "0123456789");
   }
-  const makeName = (s) => (s.usernameStyle === "format" ? makeUsername(s.usernameFormat) : wordName());
+  const LETTERS = "abcdefghijklmnopqrstuvwxyz";
+  const wordsOf = (t) => String(t || "").split(/[\s,;]+/).filter(Boolean);
+  // x1 + x2 from the person's own words, then a few random letters dropped in at random places: carter + level -> carteXrleveRl
+  function mixName(s) {
+    const A = wordsOf(s.mixA);
+    const B = wordsOf(s.mixB);
+    const lo = Math.max(0, Math.floor(Number(s.mixMin) || 0));
+    const hi = Math.max(lo, Math.floor(Number(s.mixMax) || 0));
+    for (let t = 0; t < 80; t++) {
+      const base = (A.length ? pickOf(A) : "") + (B.length ? pickOf(B) : "");
+      if (base.length > 20) continue;
+      const k = Math.min(lo + randInt(hi - lo + 1), 20 - base.length);
+      let name = base;
+      for (let i = 0; i < k; i++) {
+        const at = randInt(name.length + 1);
+        name = name.slice(0, at) + LETTERS[randInt(26)] + name.slice(at);
+      }
+      if (validName(name)) return name;
+    }
+    throw new Error("Couldn't make a valid username from those words.");
+  }
+  function checkMix(s) {
+    const A = wordsOf(s.mixA);
+    const B = wordsOf(s.mixB);
+    if (!A.length && !B.length) return "Type at least one word for the usernames.";
+    for (const w of [...A, ...B]) if (!/^[A-Za-z0-9_]+$/.test(w)) return `"${w}": only letters, digits and _ are allowed.`;
+    const lo = Number(s.mixMin);
+    const hi = Number(s.mixMax);
+    if (!(Number.isInteger(lo) && Number.isInteger(hi) && lo >= 0 && hi <= 10 && lo <= hi)) return "Random letters: whole numbers from 0 to 10, fewest not above most.";
+    const shortest = (A.length ? Math.min(...A.map((w) => w.length)) : 0) + (B.length ? Math.min(...B.map((w) => w.length)) : 0);
+    if (shortest + lo < 3) return "Those would give usernames under 3 letters. Use longer words or more random letters.";
+    if (shortest > 20) return "Even the shortest pair of words is over 20 letters (Roblox's limit).";
+    return null;
+  }
+  const makeName = (s) => (s.usernameStyle === "mix" ? mixName(s) : s.usernameStyle === "format" ? makeUsername(s.usernameFormat) : wordName());
   function checkFormat(fmt) {
     if (!fmt || !fmt.includes("x")) return 'The format needs at least one lowercase "x" (each x becomes a random letter or digit).';
     const sample = makeUsername(fmt);
@@ -116,7 +150,7 @@
     }
     return { accounts, skipped };
   }
-  const DEFAULTS = { look: "phone", birthdayMode: "fixed", birthday: "2000-01-01", ageMin: 18, ageMax: 30, usernameStyle: "words", usernameFormat: "nispo_xxxx", count: 1, batchTag: "", copyFormat: "full" };
+  const DEFAULTS = { mixA: "", mixB: "", mixMin: 1, mixMax: 3, look: "phone", birthdayMode: "fixed", birthday: "2000-01-01", ageMin: 18, ageMax: 30, usernameStyle: "words", usernameFormat: "nispo_xxxx", count: 1, batchTag: "", copyFormat: "full" };
   const Store = {
     _get(k, d) {
       try {
@@ -368,7 +402,6 @@ window.__nrg=N;return 1;})()`;
       const r = Engine.run;
       if (!r) return;
       r.stop = true;
-      if (r.cancelAsk) r.cancelAsk();
       Engine.log("Stopping...", "warn");
     },
     async _each(r, items, worker) {
@@ -395,56 +428,13 @@ window.__nrg=N;return 1;})()`;
         if (!(Number.isInteger(lo) && Number.isInteger(hi) && lo >= 13 && hi <= 80 && lo <= hi)) bad = "Ages: whole numbers from 13 to 80, youngest not above oldest.";
       } else if (!parseBirthday(s.birthday)) bad = "Pick a valid birthday first.";
       if (!bad && s.usernameStyle === "format") bad = checkFormat(s.usernameFormat);
+      if (!bad && s.usernameStyle === "mix") bad = checkMix(s);
       if (bad) throw new Error(bad);
       const count = Math.max(1, Math.min(100, Number(s.count) || 1));
       const r = Engine._begin("signup", count);
       Engine.log(`Creating ${count} account${count > 1 ? "s" : ""}. Solve the CAPTCHA in the Roblox window when it shows up.`);
       const items = Array.from({ length: count }, (_, i) => ({ label: `Account ${i + 1} of ${count}` }));
       Engine._each(r, items, (it) => Engine.signupOne(r, it, s)).then(() => Engine._end(r, r.stop ? "Stopped." : undefined)).catch((e) => {
-        Engine.log(String((e && e.message) || e), "err");
-        Engine._end(r, "Run ended with an error.");
-      });
-    },
-
-    /* ----- create accounts in the phone's own browser: the app makes the details, you do the signup and CAPTCHA there ----- */
-    manualAsk: null, // set by the screen: (info) => Promise<"done"|"skip">
-    start_manual(s) {
-      Store.saveSettings(s);
-      s = Store.settings();
-      let bad = null;
-      if (s.birthdayMode === "random") {
-        const lo = Number(s.ageMin);
-        const hi = Number(s.ageMax);
-        if (!(Number.isInteger(lo) && Number.isInteger(hi) && lo >= 13 && hi <= 80 && lo <= hi)) bad = "Ages: whole numbers from 13 to 80, youngest not above oldest.";
-      } else if (!parseBirthday(s.birthday)) bad = "Pick a valid birthday first.";
-      if (!bad && s.usernameStyle === "format") bad = checkFormat(s.usernameFormat);
-      if (bad) throw new Error(bad);
-      const count = Math.max(1, Math.min(100, Number(s.count) || 1));
-      const r = Engine._begin("signup", count);
-      Engine.log(`Your browser will open ${count} time${count > 1 ? "s" : ""}. Sign up there with the details shown, then come back and press "I created it".`);
-      const items = Array.from({ length: count }, (_, i) => ({ label: `Account ${i + 1} of ${count}` }));
-      Engine._each(r, items, async (it) => {
-        const username = makeName(s);
-        const password = makePassword();
-        const birthday = s.birthdayMode === "random" ? randomBirthday(Number(s.ageMin), Number(s.ageMax)) : s.birthday;
-        const tag = String(s.batchTag || "").trim().slice(0, 24);
-        await native("openUrl", { url: SIGNUP_URL });
-        const answer = await new Promise((res) => {
-          r.cancelAsk = () => res("skip");
-          Engine.manualAsk({ label: it.label, username, password, birthday }, res);
-        });
-        if (r.stop) throw new Stopped();
-        if (!answer || answer.v !== "done") {
-          Engine.log(`${it.label} (${username}): skipped`, "warn");
-          return false;
-        }
-        const ck = cleanCookie(answer && answer.cookie);
-        Store.upsert({ username, password, cookie: ck, birthday, tag });
-        Store.setMeta(username, ck ? { note: "login added" } : { note: "made in your browser - no saved login yet" });
-        Engine.log(`${it.label}: saved ${username} (no login yet - use Get login on the Accounts tab)`, "ok");
-        Engine.onAccounts(Store.list());
-        return true;
-      }).then(() => Engine._end(r, r.stop ? "Stopped." : undefined)).catch((e) => {
         Engine.log(String((e && e.message) || e), "err");
         Engine._end(r, "Run ended with an error.");
       });
@@ -838,5 +828,5 @@ window.__nrg=N;return 1;})()`;
     }
   };
 
-  window.NRG = { Engine, Store, rb, native, makeName, wordName, randomBirthday, parseBirthday, checkFormat, makePassword, parseLines, PAGE_LIB };
+  window.NRG = { Engine, Store, rb, native, makeName, mixName, checkMix, wordName, randomBirthday, parseBirthday, checkFormat, makePassword, parseLines, PAGE_LIB };
 })();

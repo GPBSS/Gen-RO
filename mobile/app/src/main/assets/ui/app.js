@@ -18,13 +18,24 @@
   $("#count").value = s.count; $("#bmode").value = s.birthdayMode; $("#birthday").value = s.birthday;
   $("#ageMin").value = s.ageMin; $("#ageMax").value = s.ageMax; $("#ustyle").value = s.usernameStyle;
   $("#uformat").value = s.usernameFormat; $("#look").value = s.look;
+  $("#mixA").value = s.mixA; $("#mixB").value = s.mixB; $("#mixMin").value = s.mixMin; $("#mixMax").value = s.mixMax;
   $("#look").onchange = () => Store.saveSettings({ look: $("#look").value }); $("#batchTag").value = s.batchTag; $("#fmt").value = s.copyFormat;
   const showModes = () => {
     $("#bfixed").classList.toggle("hide", $("#bmode").value !== "fixed");
     $("#brand").classList.toggle("hide", $("#bmode").value !== "random");
     $("#ufmt").classList.toggle("hide", $("#ustyle").value !== "format");
     $("#pw").classList.toggle("hide", $("#pwmode").value !== "same");
+    $("#umix").classList.toggle("hide", $("#ustyle").value !== "mix");
+    preview();
   };
+  function preview() {
+    const e = $("#mixPreview");
+    if ($("#ustyle").value !== "mix") return;
+    const cfg = { mixA: $("#mixA").value, mixB: $("#mixB").value, mixMin: Number($("#mixMin").value), mixMax: Number($("#mixMax").value) };
+    const bad = window.NRG.checkMix(cfg);
+    try { e.textContent = bad || "Example: " + window.NRG.mixName(cfg); } catch (x) { e.textContent = String(x.message || x); }
+  }
+  ["#mixA", "#mixB", "#mixMin", "#mixMax"].forEach((i) => $(i).oninput = preview);
   ["#bmode", "#ustyle", "#pwmode"].forEach((i) => $(i).onchange = showModes);
   showModes();
   $("#fmt").onchange = () => Store.saveSettings({ copyFormat: $("#fmt").value });
@@ -38,7 +49,6 @@
   };
   Engine.onProgress = (p) => {
     $("#runbox").classList.toggle("hide", !p.running);
-    if (!p.running) $("#manual").classList.add("hide");
     $("#runtitle").textContent = { signup: "Creating", login: "Logging in", password: "Changing passwords", logout: "Logging out", check: "Checking" }[p.kind] || "Working";
     $("#runnum").textContent = `${p.done}/${p.total}  ·  ${p.ok} ok, ${p.failed} failed`;
     $("#runbar").style.width = (p.total ? (100 * p.done) / p.total : 0) + "%";
@@ -104,21 +114,8 @@
   $("#tagApply").onclick = () => { Store.setTag([...sel], $("#tagName").value.trim().slice(0, 24)); $("#tagBox").classList.add("hide"); render(); };
 
   /* runs */
-  Engine.manualAsk = (info, res) => {
-    $("#mLabel").textContent = info.label;
-    $("#mBday").textContent = info.birthday;
-    $("#mUser").value = info.username;
-    $("#mPass").value = info.password;
-    $("#manual").classList.remove("hide");
-    const end = (v) => { $("#manual").classList.add("hide"); res(v); };
-    $("#mDone").onclick = () => { const c = $("#mCookie").value; $("#mCookie").value = ""; end({ v: "done", cookie: c }); };
-    $("#mSkip").onclick = () => { $("#mCookie").value = ""; end({ v: "skip" }); };
-    $("#mCopyU").onclick = () => native("copy", { text: info.username }).then(() => toast("Username copied"));
-    $("#mCopyP").onclick = () => native("copy", { text: info.password }).then(() => toast("Password copied"));
-    $("#mOpen").onclick = () => native("openUrl", { url: "https://www.roblox.com/CreateAccount" });
-  };
   $("#go").onclick = guard(async () => {
-    (($("#where").value === "browser") ? Engine.start_manual : Engine.start_signup)({ count: Number($("#count").value), birthdayMode: $("#bmode").value, birthday: $("#birthday").value, ageMin: Number($("#ageMin").value), ageMax: Number($("#ageMax").value), usernameStyle: $("#ustyle").value, usernameFormat: $("#uformat").value.trim(), look: $("#look").value, batchTag: $("#batchTag").value });
+    Engine.start_signup({ count: Number($("#count").value), birthdayMode: $("#bmode").value, birthday: $("#birthday").value, ageMin: Number($("#ageMin").value), ageMax: Number($("#ageMax").value), usernameStyle: $("#ustyle").value, usernameFormat: $("#uformat").value.trim(), look: $("#look").value, mixA: $("#mixA").value, mixB: $("#mixB").value, mixMin: Number($("#mixMin").value), mixMax: Number($("#mixMax").value), batchTag: $("#batchTag").value });
   });
   $("#pwGo").onclick = guard(async () => Engine.start_password({ usernames: [...sel], mode: $("#pwmode").value, password: $("#pw").value }));
   $("#loGo").onclick = guard(async () => Engine.start_logout({ usernames: [...sel] }));
