@@ -18,24 +18,26 @@
   $("#count").value = s.count; $("#bmode").value = s.birthdayMode; $("#birthday").value = s.birthday;
   $("#ageMin").value = s.ageMin; $("#ageMax").value = s.ageMax; $("#ustyle").value = s.usernameStyle;
   $("#uformat").value = s.usernameFormat; $("#look").value = s.look;
-  $("#mixA").value = s.mixA; $("#mixB").value = s.mixB; $("#mixMin").value = s.mixMin; $("#mixMax").value = s.mixMax;
+  $("#dictWords").value = s.dictWords; $("#dictNums").value = s.dictNums; $("#dictExtra").value = s.dictExtra;
   $("#look").onchange = () => Store.saveSettings({ look: $("#look").value }); $("#batchTag").value = s.batchTag; $("#fmt").value = s.copyFormat;
   const showModes = () => {
     $("#bfixed").classList.toggle("hide", $("#bmode").value !== "fixed");
     $("#brand").classList.toggle("hide", $("#bmode").value !== "random");
     $("#ufmt").classList.toggle("hide", $("#ustyle").value !== "format");
     $("#pw").classList.toggle("hide", $("#pwmode").value !== "same");
-    $("#umix").classList.toggle("hide", $("#ustyle").value !== "mix");
+    $("#udict").classList.toggle("hide", $("#ustyle").value !== "dict");
     preview();
   };
   function preview() {
-    const e = $("#mixPreview");
-    if ($("#ustyle").value !== "mix") return;
-    const cfg = { mixA: $("#mixA").value, mixB: $("#mixB").value, mixMin: Number($("#mixMin").value), mixMax: Number($("#mixMax").value) };
-    const bad = window.NRG.checkMix(cfg);
-    try { e.textContent = bad || "Example: " + window.NRG.mixName(cfg); } catch (x) { e.textContent = String(x.message || x); }
+    if ($("#ustyle").value !== "dict") return;
+    const e = $("#dictPreview");
+    const cfg = { dictWords: $("#dictWords").value, dictNums: $("#dictNums").value, dictExtra: $("#dictExtra").value };
+    const bad = window.NRG.checkDict(cfg);
+    try { e.textContent = bad || "Example: " + window.NRG.dictName(cfg) + "  (tap for another)"; } catch (x) { e.textContent = String(x.message || x); }
   }
-  ["#mixA", "#mixB", "#mixMin", "#mixMax"].forEach((i) => $(i).oninput = preview);
+  $("#dictExtra").oninput = preview;
+  $("#dictPreview").onclick = preview;
+  ["#dictWords", "#dictNums"].forEach((i) => $(i).addEventListener("change", preview));
   ["#bmode", "#ustyle", "#pwmode"].forEach((i) => $(i).onchange = showModes);
   showModes();
   $("#fmt").onchange = () => Store.saveSettings({ copyFormat: $("#fmt").value });
@@ -115,7 +117,7 @@
 
   /* runs */
   $("#go").onclick = guard(async () => {
-    Engine.start_signup({ count: Number($("#count").value), birthdayMode: $("#bmode").value, birthday: $("#birthday").value, ageMin: Number($("#ageMin").value), ageMax: Number($("#ageMax").value), usernameStyle: $("#ustyle").value, usernameFormat: $("#uformat").value.trim(), look: $("#look").value, mixA: $("#mixA").value, mixB: $("#mixB").value, mixMin: Number($("#mixMin").value), mixMax: Number($("#mixMax").value), batchTag: $("#batchTag").value });
+    Engine.start_signup({ count: Number($("#count").value), birthdayMode: $("#bmode").value, birthday: $("#birthday").value, ageMin: Number($("#ageMin").value), ageMax: Number($("#ageMax").value), usernameStyle: $("#ustyle").value, usernameFormat: $("#uformat").value.trim(), look: $("#look").value, dictWords: $("#dictWords").value, dictNums: $("#dictNums").value, dictExtra: $("#dictExtra").value, batchTag: $("#batchTag").value });
   });
   $("#pwGo").onclick = guard(async () => Engine.start_password({ usernames: [...sel], mode: $("#pwmode").value, password: $("#pw").value }));
   $("#loGo").onclick = guard(async () => Engine.start_logout({ usernames: [...sel] }));

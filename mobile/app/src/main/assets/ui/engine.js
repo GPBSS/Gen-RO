@@ -36,7 +36,39 @@
   const makePassword = () => "Rbx@" + randomText(12, PASS_CHARS) + "9";
   const makeUsername = (fmt) => fmt.replace(/x/g, () => randomText(1, CHARS));
 
-  const NAME_WORDS = ["Cortex", "Rebel", "Spark", "Spar", "Skater", "Portal", "Inferno", "Shadow", "Phantom", "Viper", "Frost", "Blaze", "Storm", "Ghost", "Raven", "Titan", "Nova", "Pixel", "Turbo", "Rogue", "Cyber", "Ninja", "Dragon", "Wolf", "Falcon", "Cobra", "Hunter", "Glitch", "Neon", "Lunar", "Solar", "Comet", "Ember", "Onyx", "Vortex", "Zenith", "Echo", "Drift", "Rush", "Blitz", "Quest", "Atlas", "Orbit", "Matrix", "Knight", "Bandit", "Maverick", "Mystic", "Cosmic", "Thunder", "Sniper", "Racer", "Gamer", "Wizard", "Tiger", "Panda", "Rocket", "Turtle", "Cloud", "Flame"];
+  // about 500 everyday words (names, animals, nature, gear, adjectives, games, food) that get scattered and joined
+  const DICT = `
+    carter jason mike luke ryan ethan logan mason liam noah owen jack finn kai leo max sam ben tom dan alex nick
+    eric adam aaron blake cole drew dean evan gabe jake josh kyle lane miles neil paul reed seth troy wade zane
+    felix hugo ivan jonah levi nolan oscar rhys silas theo victor wyatt xander dylan elijah henry isaac jesse luna
+    mia zoe ivy ruby nora ella lily aria cleo stella emma chloe grace hazel iris jade lucy maya nina olive piper
+    quinn rose tessa vera willow evelyn clara daisy elena faith hannah isla julia river ocean forest mountain
+    valley canyon desert island meadow garden stone rock crystal diamond emerald amber coral pearl silver golden
+    copper iron steel marble granite thunder lightning storm rain snow frost ice flame fire ember ash cloud wind
+    breeze tide wave reef shore cliff cave glacier volcano comet star moon sun planet galaxy meteor aurora dawn
+    dusk twilight midnight sunrise sunset horizon mist fog dew leaf branch bloom petal thorn wolf fox bear tiger
+    lion eagle falcon hawk raven crow owl swan dove sparrow robin cobra viper python gecko lizard turtle shark
+    whale dolphin orca octopus crab lobster seal otter beaver badger rabbit hare deer moose elk bison buffalo
+    horse pony zebra panda koala monkey gorilla cheetah leopard jaguar panther lynx cougar puma coyote jackal
+    rhino hippo camel llama penguin pelican parrot toucan flamingo phoenix dragon griffin unicorn mammoth bunny
+    kitten puppy blade sword shield arrow bow spear hammer dagger lance armor helmet crown throne castle tower
+    fort bridge gate key chest coin gem jewel treasure compass anchor ship pirate sailor captain rocket turbo
+    engine motor wheel racer drift nitro boost pixel byte code cyber robot droid laser plasma neon matrix vector
+    orbit quantum fusion lantern torch candle mirror shadow ghost spirit wizard mage monk ninja samurai viking
+    spartan knight rogue ranger scout pilot driver hunter bandit swift quick rapid silent quiet brave bold mighty
+    strong fierce wild noble royal lucky happy jolly sunny cosmic mystic secret hidden ancient modern frozen
+    blazing electric atomic magic epic super ultra mega alpha omega prime elite grand great tiny giant little big
+    dark light bright shiny wicked crazy funky groovy slick smooth sharp rusty dusty misty stormy rocky sandy
+    snowy frosty fiery sparky glowing level quest rush blitz glitch combo bonus score boss arcade joystick gamer
+    player builder maker runner jumper flyer rider glider diver climber seeker finder keeper hero legend champion
+    master trick stunt flip spin twist zoom dash sprint bounce splash spark flash blaze burst pulse echo vibe
+    groove rhythm beat bass tempo melody pizza taco burger cookie donut waffle pancake muffin cupcake candy sugar
+    honey maple cherry berry mango lemon lime peach apple banana melon grape cocoa mocha latte pepper ginger
+    cinnamon cortex rebel skater portal inferno phantom titan nova onyx vortex zenith atlas maverick lunar solar
+    harbor lagoon prairie tundra jungle savanna orchard summit ridge brook creek pond lake spring autumn winter
+    summer shine gleam sparkle dazzle bubble ripple feather whisper
+  `.split(/\s+/).filter(Boolean);
+  const NAME_WORDS = DICT.map((w) => w.charAt(0).toUpperCase() + w.slice(1));
   const NAME_FIRST = ["Evelyn", "Jasper", "Luna", "Axel", "Mia", "Kai", "Zoe", "Finn", "Ruby", "Leo", "Nora", "Milo", "Ivy", "Ezra", "Aria", "Jax", "Cleo", "Theo", "Ella", "Owen", "Lily", "Ryder", "Nico", "Stella", "Blake"];
   const NAME_TAIL = ["Ree", "Pro", "Boy", "Kid", "Zone", "Plays", "YT", "TV", "Lord", "King", "Max", "Ace", "Bro", "Fan"];
   const pickOf = (list) => list[randInt(list.length)];
@@ -63,45 +95,42 @@
       const hax = randInt(100) < 35;
       const body = parts.map((p) => (hax && /^[A-Z][a-z]/.test(p) && randInt(100) < 80 ? leet(p) : p)).join("");
       const name = body + nameDigits();
-      if (validName(name)) return name;
+      if (validName(name) && !unsafe(name, parts)) return name;
     }
     return pickOf(NAME_WORDS) + randomText(4, "0123456789");
   }
-  const LETTERS = "abcdefghijklmnopqrstuvwxyz";
   const wordsOf = (t) => String(t || "").split(/[\s,;]+/).filter(Boolean);
-  // x1 + x2 from the person's own words, then a few random letters dropped in at random places: carter + level -> carteXrleveRl
-  function mixName(s) {
-    const A = wordsOf(s.mixA);
-    const B = wordsOf(s.mixB);
-    const lo = Math.max(0, Math.floor(Number(s.mixMin) || 0));
-    const hi = Math.max(lo, Math.floor(Number(s.mixMax) || 0));
-    for (let t = 0; t < 80; t++) {
-      const base = (A.length ? pickOf(A) : "") + (B.length ? pickOf(B) : "");
-      if (base.length > 20) continue;
-      const k = Math.min(lo + randInt(hi - lo + 1), 20 - base.length);
-      let name = base;
-      for (let i = 0; i < k; i++) {
-        const at = randInt(name.length + 1);
-        name = name.slice(0, at) + LETTERS[randInt(26)] + name.slice(at);
+  const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+  // a joined name must not spell one of these across a join (a word that holds one inside itself, like grape or titan, is fine)
+  const BAD_BITS = ["rape", "penis", "anus", "fuck", "shit", "cunt", "dick", "cock", "slut", "whore", "nazi", "porn", "nigg", "fag", "bitch", "sex", "tit", "thot", "boob", "pimp"];
+  const unsafe = (name, parts) => {
+    const n = name.toLowerCase();
+    const ps = parts.map((p) => p.toLowerCase());
+    return BAD_BITS.some((b) => n.includes(b) && !ps.some((p) => p.includes(b)));
+  };
+  // 2 or 3 words picked anywhere in the dictionary (plus the person's own), joined, maybe numbers after: CarterLevel, StormFalconPixel84
+  function dictName(s) {
+    const pool = [...new Set([...DICT, ...wordsOf(s.dictExtra).map((w) => w.toLowerCase())])];
+    for (let t = 0; t < 120; t++) {
+      const n = s.dictWords === "2" ? 2 : s.dictWords === "3" ? 3 : 2 + randInt(2);
+      const picked = [];
+      while (picked.length < n) {
+        const w = pickOf(pool);
+        if (!picked.includes(w)) picked.push(w);
       }
-      if (validName(name)) return name;
+      let tail = "";
+      if (s.dictNums === "always") while (!tail) tail = nameDigits();
+      else if (s.dictNums !== "none") tail = nameDigits();
+      const name = picked.map(cap).join("") + tail;
+      if (validName(name) && !unsafe(name, picked)) return name;
     }
     throw new Error("Couldn't make a valid username from those words.");
   }
-  function checkMix(s) {
-    const A = wordsOf(s.mixA);
-    const B = wordsOf(s.mixB);
-    if (!A.length && !B.length) return "Type at least one word for the usernames.";
-    for (const w of [...A, ...B]) if (!/^[A-Za-z0-9_]+$/.test(w)) return `"${w}": only letters, digits and _ are allowed.`;
-    const lo = Number(s.mixMin);
-    const hi = Number(s.mixMax);
-    if (!(Number.isInteger(lo) && Number.isInteger(hi) && lo >= 0 && hi <= 10 && lo <= hi)) return "Random letters: whole numbers from 0 to 10, fewest not above most.";
-    const shortest = (A.length ? Math.min(...A.map((w) => w.length)) : 0) + (B.length ? Math.min(...B.map((w) => w.length)) : 0);
-    if (shortest + lo < 3) return "Those would give usernames under 3 letters. Use longer words or more random letters.";
-    if (shortest > 20) return "Even the shortest pair of words is over 20 letters (Roblox's limit).";
+  function checkDict(s) {
+    for (const w of wordsOf(s.dictExtra)) if (!/^[A-Za-z0-9]+$/.test(w)) return `"${w}": only letters and digits are allowed in your own words.`;
     return null;
   }
-  const makeName = (s) => (s.usernameStyle === "mix" ? mixName(s) : s.usernameStyle === "format" ? makeUsername(s.usernameFormat) : wordName());
+  const makeName = (s) => (s.usernameStyle === "dict" ? dictName(s) : s.usernameStyle === "format" ? makeUsername(s.usernameFormat) : wordName());
   function checkFormat(fmt) {
     if (!fmt || !fmt.includes("x")) return 'The format needs at least one lowercase "x" (each x becomes a random letter or digit).';
     const sample = makeUsername(fmt);
@@ -150,7 +179,7 @@
     }
     return { accounts, skipped };
   }
-  const DEFAULTS = { mixA: "", mixB: "", mixMin: 1, mixMax: 3, look: "phone", birthdayMode: "fixed", birthday: "2000-01-01", ageMin: 18, ageMax: 30, usernameStyle: "words", usernameFormat: "nispo_xxxx", count: 1, batchTag: "", copyFormat: "full" };
+  const DEFAULTS = { dictWords: "mixed", dictNums: "some", dictExtra: "", look: "phone", birthdayMode: "fixed", birthday: "2000-01-01", ageMin: 18, ageMax: 30, usernameStyle: "dict", usernameFormat: "nispo_xxxx", count: 1, batchTag: "", copyFormat: "full" };
   const Store = {
     _get(k, d) {
       try {
@@ -170,7 +199,9 @@
       return Store._get("meta", {});
     },
     settings() {
-      return { ...DEFAULTS, ...Store._get("settings", {}) };
+      const v = { ...DEFAULTS, ...Store._get("settings", {}) };
+      if (!["dict", "words", "format"].includes(v.usernameStyle)) v.usernameStyle = "dict";
+      return v;
     },
     saveSettings(p) {
       Store._set("settings", { ...Store.settings(), ...p });
@@ -428,7 +459,7 @@ window.__nrg=N;return 1;})()`;
         if (!(Number.isInteger(lo) && Number.isInteger(hi) && lo >= 13 && hi <= 80 && lo <= hi)) bad = "Ages: whole numbers from 13 to 80, youngest not above oldest.";
       } else if (!parseBirthday(s.birthday)) bad = "Pick a valid birthday first.";
       if (!bad && s.usernameStyle === "format") bad = checkFormat(s.usernameFormat);
-      if (!bad && s.usernameStyle === "mix") bad = checkMix(s);
+      if (!bad && s.usernameStyle === "dict") bad = checkDict(s);
       if (bad) throw new Error(bad);
       const count = Math.max(1, Math.min(100, Number(s.count) || 1));
       const r = Engine._begin("signup", count);
@@ -828,5 +859,5 @@ window.__nrg=N;return 1;})()`;
     }
   };
 
-  window.NRG = { Engine, Store, rb, native, makeName, mixName, checkMix, wordName, randomBirthday, parseBirthday, checkFormat, makePassword, parseLines, PAGE_LIB };
+  window.NRG = { Engine, Store, rb, native, makeName, dictName, checkDict, DICT, wordName, randomBirthday, parseBirthday, checkFormat, makePassword, parseLines, PAGE_LIB };
 })();

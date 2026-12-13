@@ -13,13 +13,13 @@
   <div id="bfixed"><input id="birthday" type="date"></div>
   <div id="brand" class="row"><label>Youngest<input id="ageMin" type="number" min="13" max="80"></label><label>Oldest<input id="ageMax" type="number" min="13" max="80"></label></div>
   <label>Username style
-    <select id="ustyle"><option value="words">Names like Cort3xR3b3lSpar92962</option><option value="mix">My words + random letters</option><option value="format">My own format</option></select></label>
+    <select id="ustyle"><option value="dict">Dictionary words (CarterLevel)</option><option value="words">Gamer names (Cort3xR3b3l92962)</option><option value="format">My own format</option></select></label>
   <div id="ufmt"><input id="uformat" placeholder="nispo_xxxx"><small>each x becomes a random letter or digit</small></div>
-  <div id="umix" class="hide">
-    <label>Words 1 (x1) - separate with commas<input id="mixA" placeholder="carter, jason, mike"></label>
-    <label>Words 2 (x2)<input id="mixB" placeholder="level, king, pro"></label>
-    <div class="row"><label>Random letters, fewest<input id="mixMin" type="number" min="0" max="10"></label><label>most<input id="mixMax" type="number" min="0" max="10"></label></div>
-    <small id="mixPreview"></small>
+  <div id="udict" class="hide">
+    <div class="row"><label>Words per name<select id="dictWords"><option value="mixed">2 or 3</option><option value="2">2</option><option value="3">3</option></select></label>
+    <label>Numbers at the end<select id="dictNums"><option value="some">Sometimes</option><option value="none">Never</option><option value="always">Always</option></select></label></div>
+    <label>Your own words, added to the dictionary (optional)<input id="dictExtra" placeholder="carter, level"></label>
+    <small id="dictPreview"></small>
   </div>
   <label>Group for new accounts<input id="batchTag" maxlength="24" placeholder="optional"></label>
   <label>Roblox window look
