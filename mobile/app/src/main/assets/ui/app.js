@@ -38,7 +38,7 @@
   Engine.onProgress = (p) => {
     $("#runbox").classList.toggle("hide", !p.running);
     if (!p.running) $("#manual").classList.add("hide");
-    $("#runtitle").textContent = { signup: "Creating", password: "Changing passwords", logout: "Logging out", check: "Checking" }[p.kind] || "Working";
+    $("#runtitle").textContent = { signup: "Creating", login: "Logging in", password: "Changing passwords", logout: "Logging out", check: "Checking" }[p.kind] || "Working";
     $("#runnum").textContent = `${p.done}/${p.total}  ·  ${p.ok} ok, ${p.failed} failed`;
     $("#runbar").style.width = (p.total ? (100 * p.done) / p.total : 0) + "%";
   };
@@ -77,6 +77,9 @@
       d.textContent = `${a.password || "(no password)"}${a.hasCookie ? "" : " · no login"}${a.birthday ? " · born " + a.birthday : ""}${a.note ? " · " + a.note : ""}`;
       box.append(nm, d);
       if (a.hasCookie) { const o = document.createElement("small"); o.textContent = "Open in Roblox"; o.style.color = "var(--red2)"; o.onclick = guard(() => Engine.openAccount(a.username)); box.append(o); }
+      const ck = document.createElement("small"); ck.textContent = a.hasCookie ? "Replace cookie" : "Paste cookie"; ck.style.color = "var(--red2)";
+      ck.onclick = () => { $("#ckWho").textContent = a.username; $("#ckBox").dataset.u = a.username; $("#ckBox").classList.remove("hide"); };
+      box.append(ck);
       row.append(cb, box); list.appendChild(row);
     }
     counts();
@@ -88,7 +91,10 @@
   $("#copyBtn").onclick = guard(async () => { const t = Store.exportText(scoped(), $("#fmt").value); if (!t) throw new Error("Nothing to copy"); await native("copy", { text: t }); toast("Copied"); });
   $("#shareBtn").onclick = guard(async () => { const t = Store.exportText(scoped(), $("#fmt").value); if (!t) throw new Error("Nothing to export"); await native("share", { text: t, name: "accounts.txt" }); });
   $("#checkBtn").onclick = guard(async () => Engine.start_check({ usernames: [...sel] }));
-  $("#delBtn").onclick = guard(async () => { if (!sel.size) throw new Error("Tick accounts first"); if (!confirm(`Delete ${sel.size} account(s) from this app?`)) return; Store.remove([...sel]); sel.clear(); render(); });
+  $("#delBtn").onclick = guard(async () => { if (!sel.size) throw new Error("Tick accounts first"); const b = $("#delBtn"); if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = `Tap again: delete ${sel.size}`; setTimeout(() => { b.dataset.sure = ""; b.textContent = "Delete"; }, 4000); return; } b.dataset.sure = ""; b.textContent = "Delete"; Store.remove([...sel]); sel.clear(); render(); });
+  $("#loginBtn").onclick = guard(async () => Engine.start_login({ usernames: [...sel] }));
+  $("#ckNo").onclick = () => $("#ckBox").classList.add("hide");
+  $("#ckGo").onclick = guard(async () => { await Engine.addCookie($("#ckBox").dataset.u, $("#ckText").value); $("#ckText").value = ""; $("#ckBox").classList.add("hide"); toast("Login saved"); });
   $("#importBtn").onclick = () => $("#importBox").classList.remove("hide");
   $("#importNo").onclick = () => $("#importBox").classList.add("hide");
   $("#importGo").onclick = guard(async () => { const r = Store.importText($("#importText").value); $("#importText").value = ""; $("#importBox").classList.add("hide"); render(); toast(`${r.added} added, ${r.updated} updated, ${r.skipped} skipped`); });
@@ -104,8 +110,8 @@
     $("#mPass").value = info.password;
     $("#manual").classList.remove("hide");
     const end = (v) => { $("#manual").classList.add("hide"); res(v); };
-    $("#mDone").onclick = () => end("done");
-    $("#mSkip").onclick = () => end("skip");
+    $("#mDone").onclick = () => { const c = $("#mCookie").value; $("#mCookie").value = ""; end({ v: "done", cookie: c }); };
+    $("#mSkip").onclick = () => { $("#mCookie").value = ""; end({ v: "skip" }); };
     $("#mCopyU").onclick = () => native("copy", { text: info.username }).then(() => toast("Username copied"));
     $("#mCopyP").onclick = () => native("copy", { text: info.password }).then(() => toast("Password copied"));
     $("#mOpen").onclick = () => native("openUrl", { url: "https://www.roblox.com/CreateAccount" });

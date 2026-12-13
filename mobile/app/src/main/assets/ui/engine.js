@@ -318,6 +318,11 @@ window.__nrg=N;return 1;})()`;
     }
   };
 
+  function cleanCookie(v) {
+    let c = String(v || "").trim().replace(/^\.?ROBLOSECURITY\s*=\s*/i, "").replace(/;.*$/, "").trim();
+    return c.length >= 100 && !/\s/.test(c) ? c : "";
+  }
+
   /* ---------- runs ---------- */
   class Stopped extends Error {}
   const Engine = {
@@ -423,13 +428,14 @@ window.__nrg=N;return 1;})()`;
           Engine.manualAsk({ label: it.label, username, password, birthday }, res);
         });
         if (r.stop) throw new Stopped();
-        if (answer !== "done") {
+        if (!answer || answer.v !== "done") {
           Engine.log(`${it.label} (${username}): skipped`, "warn");
           return false;
         }
-        Store.upsert({ username, password, cookie: "", birthday, tag });
-        Store.setMeta(username, { note: "made in your browser - no saved login yet" });
-        Engine.log(`${it.label}: saved ${username} (no login cookie - add one later with Import if you want password change / logout)`, "ok");
+        const ck = cleanCookie(answer && answer.cookie);
+        Store.upsert({ username, password, cookie: ck, birthday, tag });
+        Store.setMeta(username, ck ? { note: "login added" } : { note: "made in your browser - no saved login yet" });
+        Engine.log(`${it.label}: saved ${username} (no login yet - use Get login on the Accounts tab)`, "ok");
         Engine.onAccounts(Store.list());
         return true;
       }).then(() => Engine._end(r, r.stop ? "Stopped." : undefined)).catch((e) => {
@@ -690,6 +696,81 @@ window.__nrg=N;return 1;})()`;
         Store.setMeta(u, { alive: true, checkedAt: Date.now(), note: "logged out of other devices" });
       } else Store.setMeta(u, { note: "logged out, but this login needs a check" });
       Engine.log(`${u}: logged out of all other devices`, "ok");
+      return true;
+    },
+
+    /* ----- paste a cookie by hand ----- */
+    async addCookie(u, raw) {
+      const a = Store.find(u);
+      if (!a) throw new Error("no such account");
+      const c = cleanCookie(raw);
+      if (!c) throw new Error("That doesn't look like a Roblox login cookie (it is one long text starting with _|WARNING).");
+      const res = await native("http", { url: AUTH_URL, cookie: c });
+      if (!res || res.status !== 200) throw new Error("Roblox says that cookie is signed out.");
+      let name = "";
+      try { name = JSON.parse(res.body).name || ""; } catch {}
+      if (name && lc(name) !== lc(u)) throw new Error(`That cookie belongs to ${name}, not ${u}.`);
+      Store.upsert({ username: u, password: a.password, cookie: c });
+      Store.setMeta(u, { alive: true, checkedAt: Date.now(), note: "login added" });
+      Engine.onAccounts(Store.list());
+    },
+
+    /* ----- get the login of accounts that have none: a normal login in the Roblox window ----- */
+    start_login({ usernames }) {
+      const list = usernames.map((u) => Store.find(u)).filter((a) => a && !a.cookie && a.password);
+      if (!list.length) throw new Error("Tick accounts that have a password but no login yet.");
+      const r = Engine._begin("login", list.length);
+      Engine.log(`Logging in ${list.length} account${list.length > 1 ? "s" : ""}. If Roblox asks for a CAPTCHA or a code, do it in the window.`);
+      const items = list.map((a) => ({ label: a.username, acc: a }));
+      Engine._each(r, items, (it) => Engine.loginOne(r, it.acc)).then(() => Engine._end(r, r.stop ? "Stopped." : undefined)).catch((e) => {
+        Engine.log(String((e && e.message) || e), "err");
+        Engine._end(r, "Run ended with an error.");
+      });
+    },
+    async loginOne(r, acc) {
+      const u = acc.username;
+      await rb.open(null);
+      await rb.status(`${u}: logging in`);
+      await rb.goto("https://www.roblox.com/login");
+      const userSpec = { sel: '#login-username, input[name="username"]' };
+      const passSpec = { sel: '#login-password, input[type="password"]' };
+      const t0 = Date.now();
+      let typed = false;
+      let clickedAt = 0;
+      let cookie = null;
+      for (;;) {
+        Engine._check(r);
+        cookie = await rb.cookie();
+        if (cookie) break;
+        if (Date.now() - t0 > 10 * 60 * 1000) throw new Error("Timed out waiting for the login");
+        const onLogin = await rb.js(`/login/i.test(location.pathname)`);
+        if (!onLogin && !cookie && Date.now() - t0 < 20000) {
+          await rb.goto("https://www.roblox.com/login");
+          continue;
+        }
+        if (!typed && (await rb.exists(userSpec)) && (await rb.exists(passSpec))) {
+          await rb.fill(userSpec, u);
+          await rb.fill(passSpec, acc.password);
+          typed = true;
+          await sleep(900);
+        }
+        if (typed && Date.now() - clickedAt > 8000) {
+          const hit = (await rb.tap({ sel: "#login-button", anchor: passSpec.sel })) || (await rb.tap({ sel: 'button, [role="button"]', re: "^\\s*log\\s?in\\s*$", anchor: passSpec.sel }));
+          if (hit) {
+            clickedAt = Date.now();
+            await rb.status(`${u}: do any CAPTCHA or code Roblox asks for here`);
+          }
+        }
+        await sleep(500);
+      }
+      await rb.goto(HOME_URL, 30000);
+      const who = await rb.whoIs();
+      if (who && lc(who) !== lc(u)) throw new Error(`logged in as ${who}, not ${u} - nothing saved`);
+      cookie = (await rb.cookie()) || cookie;
+      Store.upsert({ username: u, password: acc.password, cookie });
+      Store.setMeta(u, { alive: true, checkedAt: Date.now(), note: "login added" });
+      Engine.log(`${u}: login saved`, "ok");
+      Engine.onAccounts(Store.list());
       return true;
     },
 

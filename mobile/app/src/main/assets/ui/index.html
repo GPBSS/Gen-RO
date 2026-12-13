@@ -26,8 +26,9 @@
   <div class="row"><select id="tagFilter"></select><select id="fmt"><option value="full">user:pass:cookie</option><option value="userpass">user:pass</option><option value="cookie">cookie only</option></select></div>
   <div class="row"><button id="selAll">Select all</button><button id="copyBtn">Copy</button><button id="shareBtn">Export</button></div>
   <div class="row"><button id="checkBtn">Check alive</button><button id="tagBtn">Set group</button><button id="delBtn" class="danger">Delete</button></div>
-  <div class="row"><button id="importBtn">Import</button></div>
+  <div class="row"><button id="importBtn">Import</button><button id="loginBtn">Get login</button></div>
   <div id="importBox" class="card hide"><textarea id="importText" rows="5" placeholder="user:pass:cookie, one per line"></textarea><div class="row"><button id="importGo">Add</button><button id="importNo">Cancel</button></div></div>
+  <div id="ckBox" class="card hide"><b id="ckWho"></b><textarea id="ckText" rows="4" placeholder="paste the .ROBLOSECURITY cookie"></textarea><div class="row"><button id="ckGo">Save</button><button id="ckNo">Cancel</button></div></div>
   <div id="tagBox" class="card hide"><input id="tagName" maxlength="24" placeholder="group name (empty = remove)"><div class="row"><button id="tagApply">Apply</button><button id="tagNo">Cancel</button></div></div>
   <div id="list"></div>
 </section>
@@ -50,6 +51,7 @@
   <div class="row"><small>Birthday</small><b id="mBday"></b></div>
   <div class="row"><input id="mUser" readonly><button id="mCopyU">Copy</button></div>
   <div class="row"><input id="mPass" readonly><button id="mCopyP">Copy</button></div>
+  <input id="mCookie" placeholder="login cookie (optional, can be added later)">
   <div class="row"><button id="mOpen">Open Roblox again</button></div>
   <div class="row"><button id="mDone" class="big" style="margin:0">I created it</button><button id="mSkip" class="danger">Skip</button></div>
 </section>
