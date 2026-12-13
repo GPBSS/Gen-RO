@@ -814,6 +814,47 @@ window.__nrg=N;return 1;})()`;
       return true;
     },
 
+    /* ----- log in by hand: a clean Roblox window where you type and tap everything yourself; the app only takes the login once it exists ----- */
+    start_handlogin() {
+      const r = Engine._begin("login", 1);
+      Engine.log("Log in to Roblox in the window. Type your username and password yourself - the app saves the login once you're in.");
+      Engine._each(r, [{ label: "Login" }], () => Engine.handLoginOne(r)).then(() => Engine._end(r, r.stop ? "Stopped." : undefined)).catch((e) => {
+        Engine.log(String((e && e.message) || e), "err");
+        Engine._end(r, "Run ended with an error.");
+      });
+    },
+    async handLoginOne(r) {
+      await rb.open(null);
+      rb.quiet = true; // the app does not touch the page at all
+      await rb.status("Log in here yourself. The app saves it when you're in.");
+      await rb.goto("https://www.roblox.com/login");
+      const t0 = Date.now();
+      let cookie = null;
+      for (;;) {
+        Engine._check(r);
+        cookie = await rb.cookie();
+        if (cookie) break;
+        if (Date.now() - t0 > 15 * 60 * 1000) throw new Error("Timed out waiting for the login");
+        await sleep(700);
+      }
+      let name = "";
+      for (let k = 0; k < 6 && !name; k++) {
+        await sleep(1000);
+        Engine._check(r);
+        cookie = (await rb.cookie()) || cookie;
+        const res = await native("http", { url: AUTH_URL, cookie });
+        if (res && res.status === 200) {
+          try { name = JSON.parse(res.body).name || ""; } catch {}
+        }
+      }
+      if (!name) throw new Error("Roblox didn't confirm the login, so nothing was saved.");
+      Store.upsert({ username: name, password: "", cookie });
+      Store.setMeta(name, { alive: true, checkedAt: Date.now(), note: "login added by hand" });
+      Engine.log(`${name}: login saved`, "ok");
+      Engine.onAccounts(Store.list());
+      return true;
+    },
+
     /* ----- alive check (no Roblox window) ----- */
     start_check({ usernames }) {
       const list = (usernames && usernames.length ? usernames.map((u) => Store.find(u)) : Store.accounts()).filter((a) => a && a.cookie);

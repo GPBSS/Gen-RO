@@ -106,6 +106,7 @@
   $("#checkBtn").onclick = guard(async () => Engine.start_check({ usernames: [...sel] }));
   $("#delBtn").onclick = guard(async () => { if (!sel.size) throw new Error("Tick accounts first"); const b = $("#delBtn"); if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = `Tap again: delete ${sel.size}`; setTimeout(() => { b.dataset.sure = ""; b.textContent = "Delete"; }, 4000); return; } b.dataset.sure = ""; b.textContent = "Delete"; Store.remove([...sel]); sel.clear(); render(); });
   $("#loginBtn").onclick = guard(async () => Engine.start_login({ usernames: [...sel] }));
+  $("#handBtn").onclick = guard(async () => Engine.start_handlogin());
   $("#ckNo").onclick = () => $("#ckBox").classList.add("hide");
   $("#ckGo").onclick = guard(async () => { await Engine.addCookie($("#ckBox").dataset.u, $("#ckText").value); $("#ckText").value = ""; $("#ckBox").classList.add("hide"); toast("Login saved"); });
   $("#importBtn").onclick = () => $("#importBox").classList.remove("hide");
