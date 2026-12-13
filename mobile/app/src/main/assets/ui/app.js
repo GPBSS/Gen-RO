@@ -17,7 +17,8 @@
   const s = Store.settings();
   $("#count").value = s.count; $("#bmode").value = s.birthdayMode; $("#birthday").value = s.birthday;
   $("#ageMin").value = s.ageMin; $("#ageMax").value = s.ageMax; $("#ustyle").value = s.usernameStyle;
-  $("#uformat").value = s.usernameFormat; $("#batchTag").value = s.batchTag; $("#fmt").value = s.copyFormat;
+  $("#uformat").value = s.usernameFormat; $("#look").value = s.look;
+  $("#look").onchange = () => Store.saveSettings({ look: $("#look").value }); $("#batchTag").value = s.batchTag; $("#fmt").value = s.copyFormat;
   const showModes = () => {
     $("#bfixed").classList.toggle("hide", $("#bmode").value !== "fixed");
     $("#brand").classList.toggle("hide", $("#bmode").value !== "random");
@@ -117,7 +118,7 @@
     $("#mOpen").onclick = () => native("openUrl", { url: "https://www.roblox.com/CreateAccount" });
   };
   $("#go").onclick = guard(async () => {
-    (($("#where").value === "browser") ? Engine.start_manual : Engine.start_signup)({ count: Number($("#count").value), birthdayMode: $("#bmode").value, birthday: $("#birthday").value, ageMin: Number($("#ageMin").value), ageMax: Number($("#ageMax").value), usernameStyle: $("#ustyle").value, usernameFormat: $("#uformat").value.trim(), batchTag: $("#batchTag").value });
+    (($("#where").value === "browser") ? Engine.start_manual : Engine.start_signup)({ count: Number($("#count").value), birthdayMode: $("#bmode").value, birthday: $("#birthday").value, ageMin: Number($("#ageMin").value), ageMax: Number($("#ageMax").value), usernameStyle: $("#ustyle").value, usernameFormat: $("#uformat").value.trim(), look: $("#look").value, batchTag: $("#batchTag").value });
   });
   $("#pwGo").onclick = guard(async () => Engine.start_password({ usernames: [...sel], mode: $("#pwmode").value, password: $("#pw").value }));
   $("#loGo").onclick = guard(async () => Engine.start_logout({ usernames: [...sel] }));

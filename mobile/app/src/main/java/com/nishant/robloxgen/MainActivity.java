@@ -43,6 +43,8 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Iterator;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Two web views: the app's own screen (local files, the only one that can call Native) and a Roblox browser that is
@@ -58,6 +60,7 @@ public class MainActivity extends Activity {
     private TextView statusText;
     private Button stopButton;
 
+    private String desktopUa = null;
     private String gotoId = null;
     private Runnable gotoTimeout = null;
 
@@ -98,9 +101,9 @@ public class MainActivity extends Activity {
         setup(rb);
         CookieManager.getInstance().setAcceptThirdPartyCookies(rb, true);
         WebSettings rs = rb.getSettings();
-        rs.setUserAgentString("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36");
-        rs.setUseWideViewPort(true);
-        rs.setLoadWithOverviewMode(true);
+        // what Chrome's own "Desktop site" switch sends: same browser version, desktop platform part
+        Matcher ver = Pattern.compile("Chrome/([0-9.]+)").matcher(rs.getUserAgentString());
+        desktopUa = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + (ver.find() ? ver.group(1) : "120.0.0.0") + " Safari/537.36";
         rs.setSupportZoom(true);
         rs.setBuiltInZoomControls(true);
         rs.setDisplayZoomControls(false);
@@ -172,6 +175,15 @@ public class MainActivity extends Activity {
         return null;
     }
 
+    /** "phone" is the plain web view as it comes; "desktop" is the same thing asking for the desktop site. */
+    private void applyLook(String look) {
+        boolean desktop = "desktop".equals(look);
+        WebSettings rs = rb.getSettings();
+        rs.setUserAgentString(desktop ? desktopUa : null);
+        rs.setUseWideViewPort(desktop);
+        rs.setLoadWithOverviewMode(desktop);
+    }
+
     private void showOverlay(boolean on) {
         overlay.setVisibility(on ? View.VISIBLE : View.GONE);
         if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -213,6 +225,7 @@ public class MainActivity extends Activity {
         switch (name) {
             case "rbOpen": {
                 final String cookie = a.isNull("cookie") ? null : a.optString("cookie", null);
+                final String look = a.optString("look", "phone");
                 final CookieManager cm = CookieManager.getInstance();
                 cm.removeAllCookies(new ValueCallback<Boolean>() {
                     @Override
@@ -225,6 +238,7 @@ public class MainActivity extends Activity {
                         WebStorage.getInstance().deleteAllData();
                         rb.clearCache(true);
                         rb.clearHistory();
+                        applyLook(look);
                         rb.loadUrl("about:blank");
                         showOverlay(true);
                         resolve(id, "true");

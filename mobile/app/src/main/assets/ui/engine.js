@@ -116,7 +116,7 @@
     }
     return { accounts, skipped };
   }
-  const DEFAULTS = { birthdayMode: "fixed", birthday: "2000-01-01", ageMin: 18, ageMax: 30, usernameStyle: "words", usernameFormat: "nispo_xxxx", count: 1, batchTag: "", copyFormat: "full" };
+  const DEFAULTS = { look: "phone", birthdayMode: "fixed", birthday: "2000-01-01", ageMin: 18, ageMax: 30, usernameStyle: "words", usernameFormat: "nispo_xxxx", count: 1, batchTag: "", copyFormat: "full" };
   const Store = {
     _get(k, d) {
       try {
@@ -268,9 +268,15 @@ var N={
 window.__nrg=N;return 1;})()`;
 
   // the phone's browser would lay the page out as a phone; this makes it lay out like a desktop window
+  let LOOK = "phone";
   const DESKTOP = `(function(){var h=document.head;if(!h)return;var m=document.querySelector('meta[name=viewport]');if(!m){m=document.createElement('meta');m.name='viewport';h.appendChild(m);}if(m.content!=='width=1100')m.content='width=1100';})();`;
   const rb = {
-    open: (cookie) => native("rbOpen", { cookie: cookie || null }),
+    quiet: false, // true while a CAPTCHA may be on screen: the app then leaves the page alone
+    open(cookie) {
+      rb.quiet = false;
+      LOOK = Store.settings().look === "desktop" ? "desktop" : "phone";
+      return native("rbOpen", { cookie: cookie || null, look: LOOK });
+    },
     close: () => native("rbClose"),
     status: (text, stop = true) => native("rbStatus", { text, stop }),
     cookie: () => native("rbCookie"),
@@ -280,7 +286,7 @@ window.__nrg=N;return 1;})()`;
       return ok;
     },
     async js(code) {
-      await native("rbJs", { code: DESKTOP + PAGE_LIB });
+      await native("rbJs", { code: (LOOK === "desktop" && !rb.quiet ? DESKTOP : "") + PAGE_LIB });
       return native("rbJs", { code });
     },
     async jsAsync(body, timeout = 30000) {
@@ -467,6 +473,10 @@ window.__nrg=N;return 1;})()`;
         if (F.clicked && elapsed > 20 * 60 * 1000 + 150000) throw new Error("Timed out waiting for the CAPTCHA");
         const onSignup = await rb.js(`/CreateAccount/i.test(location.pathname)`);
         if (!F.clicked) {
+          if (await rb.tap({ sel: 'a, button, [role="button"]', re: "^\\s*continue in browser\\s*$", maxLen: 40, noNav: false })) {
+            await sleep(900);
+            continue;
+          }
           if (!onSignup && Date.now() - (F.lastNav || 0) > 3000) {
             F.lastNav = Date.now();
             await rb.goto(SIGNUP_URL);
@@ -492,6 +502,7 @@ window.__nrg=N;return 1;})()`;
               if (hit) {
                 F.clicked = true;
                 F.clickedAt = Date.now();
+                rb.quiet = true;
                 await rb.status(`${label}: submitted - solve the CAPTCHA here if one shows up`);
                 Engine.log(`${label}: submitted. Solve the CAPTCHA in the window if one shows up.`);
               }
@@ -503,8 +514,11 @@ window.__nrg=N;return 1;})()`;
             }
           }
         } else {
-          const msg = await rb.js(`__nrg.errors()`);
-          if (msg && TAKEN_RE.test(msg)) throw new Error("Roblox refused the username: " + String(msg).slice(0, 120));
+          if (Date.now() - (F.lastErr || 0) > 4000) {
+            F.lastErr = Date.now();
+            const msg = await rb.js(`__nrg.errors()`);
+            if (msg && TAKEN_RE.test(msg)) throw new Error("Roblox refused the username: " + String(msg).slice(0, 120));
+          }
           if (!announced && Date.now() - F.clickedAt > 4000) {
             announced = true;
             Engine.log(`${label}: waiting for you to finish in the Roblox window (CAPTCHA if one shows)`, "warn");
@@ -748,6 +762,10 @@ window.__nrg=N;return 1;})()`;
           await rb.goto("https://www.roblox.com/login");
           continue;
         }
+        if (!clickedAt && (await rb.tap({ sel: 'a, button, [role="button"]', re: "^\\s*continue in browser\\s*$", maxLen: 40, noNav: false }))) {
+          await sleep(900);
+          continue;
+        }
         if (!typed && (await rb.exists(userSpec)) && (await rb.exists(passSpec))) {
           await rb.fill(userSpec, u);
           await rb.fill(passSpec, acc.password);
@@ -758,6 +776,7 @@ window.__nrg=N;return 1;})()`;
           const hit = (await rb.tap({ sel: "#login-button", anchor: passSpec.sel })) || (await rb.tap({ sel: 'button, [role="button"]', re: "^\\s*log\\s?in\\s*$", anchor: passSpec.sel }));
           if (hit) {
             clickedAt = Date.now();
+            rb.quiet = true;
             await rb.status(`${u}: do any CAPTCHA or code Roblox asks for here`);
           }
         }
