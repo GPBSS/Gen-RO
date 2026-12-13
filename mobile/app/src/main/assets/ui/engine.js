@@ -267,6 +267,8 @@ var N={
 };
 window.__nrg=N;return 1;})()`;
 
+  // the phone's browser would lay the page out as a phone; this makes it lay out like a desktop window
+  const DESKTOP = `(function(){var h=document.head;if(!h)return;var m=document.querySelector('meta[name=viewport]');if(!m){m=document.createElement('meta');m.name='viewport';h.appendChild(m);}if(m.content!=='width=1100')m.content='width=1100';})();`;
   const rb = {
     open: (cookie) => native("rbOpen", { cookie: cookie || null }),
     close: () => native("rbClose"),
@@ -278,7 +280,7 @@ window.__nrg=N;return 1;})()`;
       return ok;
     },
     async js(code) {
-      await native("rbJs", { code: PAGE_LIB });
+      await native("rbJs", { code: DESKTOP + PAGE_LIB });
       return native("rbJs", { code });
     },
     async jsAsync(body, timeout = 30000) {
@@ -428,6 +430,7 @@ window.__nrg=N;return 1;})()`;
           const passSpec = { sel: '#signup-password, input[type="password"]' };
           if (!F.user && (await rb.exists(userSpec))) F.user = await rb.fill(userSpec, username);
           const hasPass = await rb.exists(passSpec);
+          if (hasPass) F.bday = F.user = true;
           if (F.bday && F.user && hasPass) {
             if (!F.pass) {
               F.pass = await rb.fill(passSpec, password);
@@ -471,6 +474,14 @@ window.__nrg=N;return 1;})()`;
 
     // the new page has Radix dropdowns (a button per field), the old one real <select>s
     async setBirthday(b) {
+      const shown = async () => rb.js(`(function(){
+        var m=${JSON.stringify(MONTHS[b.month - 1])},d=${b.day},y=${JSON.stringify(String(b.year))};
+        var t=[].slice.call(document.querySelectorAll('button,[role="combobox"],select,[role="button"]')).filter(__nrg.vis).map(function(e){return (e.tagName==='SELECT'?(e.options[e.selectedIndex]||{}).textContent:__nrg.text(e)||'').trim().toLowerCase();});
+        var hm=t.some(function(x){return x===m||x===m.slice(0,3);});
+        var hd=t.some(function(x){return x===String(d)||x===('0'+d).slice(-2);});
+        var hy=t.some(function(x){return x===y;});
+        return hm&&hd&&hy;})()`);
+      if (await shown()) return true;
       const want = { MonthDropdown: b.month, DayDropdown: b.day, YearDropdown: b.year };
       let all = true;
       for (const id of ["YearDropdown", "MonthDropdown", "DayDropdown"]) {
@@ -521,6 +532,7 @@ window.__nrg=N;return 1;})()`;
           all = false;
         }
       }
+      if (!all && (await shown())) all = true;
       return all;
     },
 
