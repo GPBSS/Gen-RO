@@ -96,6 +96,13 @@ public class MainActivity extends Activity {
         rb = new WebView(this);
         setup(rb);
         CookieManager.getInstance().setAcceptThirdPartyCookies(rb, true);
+        WebSettings rs = rb.getSettings();
+        rs.setUserAgentString("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36");
+        rs.setUseWideViewPort(true);
+        rs.setLoadWithOverviewMode(true);
+        rs.setSupportZoom(true);
+        rs.setBuiltInZoomControls(true);
+        rs.setDisplayZoomControls(false);
         rb.setWebViewClient(new RobloxClient());
         overlay.addView(rb, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         root.addView(overlay, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -170,7 +177,10 @@ public class MainActivity extends Activity {
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 
-    private void tap(float x, float y) {
+    private void tap(float cssX, float cssY) {
+        final float sc = rb.getScale();
+        final float x = cssX * sc;
+        final float y = cssY * sc;
         long t = SystemClock.uptimeMillis();
         MotionEvent down = MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, x, y, 0);
         down.setSource(InputDevice.SOURCE_TOUCHSCREEN);
