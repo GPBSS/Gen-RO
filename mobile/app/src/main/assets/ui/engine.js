@@ -402,7 +402,7 @@ window.__nrg=N;return 1;})()`;
       await rb.open(null);
       await rb.status(`${label}: opening the signup page`);
       await rb.goto(SIGNUP_URL);
-      const F = { bday: false, bdayTries: 0, user: false, pass: false, typedAt: 0, clicked: false, lastCont: 0, contTries: 0 };
+      const F = { lastNav: Date.now(), bday: false, bdayTries: 0, user: false, pass: false, typedAt: 0, clicked: false, lastCont: 0, contTries: 0 };
       const t0 = Date.now();
       let announced = false;
       let cookie = null;
@@ -415,7 +415,11 @@ window.__nrg=N;return 1;})()`;
         if (F.clicked && elapsed > 20 * 60 * 1000 + 150000) throw new Error("Timed out waiting for the CAPTCHA");
         const onSignup = await rb.js(`/CreateAccount/i.test(location.pathname)`);
         if (!F.clicked) {
-          if (!onSignup && elapsed > 8000) await rb.goto(SIGNUP_URL);
+          if (!onSignup && Date.now() - (F.lastNav || 0) > 3000) {
+            F.lastNav = Date.now();
+            await rb.goto(SIGNUP_URL);
+            continue;
+          }
           if (!F.bday) {
             F.bday = await Engine.setBirthday(bday).catch(() => false);
             if (!F.bday && ++F.bdayTries === 3) Engine.log(`${label}: the birthday won't go in. Set it by hand in the window; the app carries on after.`, "warn");
