@@ -492,8 +492,8 @@ window.__nrg=N;return 1;})()`;
         const elapsed = Date.now() - t0;
         if (!F.clicked && elapsed > 150000) throw new Error("The signup form never finished loading");
         if (F.clicked && elapsed > 20 * 60 * 1000 + 150000) throw new Error("Timed out waiting for the CAPTCHA");
-        const onSignup = await rb.js(`/CreateAccount/i.test(location.pathname)`);
         if (!F.clicked) {
+          const onSignup = await rb.js(`/CreateAccount/i.test(location.pathname)`);
           if (await rb.tap({ sel: 'a, button, [role="button"]', re: "^\\s*continue in browser\\s*$", maxLen: 40, noNav: false })) {
             await sleep(900);
             continue;
@@ -778,10 +778,12 @@ window.__nrg=N;return 1;})()`;
         cookie = await rb.cookie();
         if (cookie) break;
         if (Date.now() - t0 > 10 * 60 * 1000) throw new Error("Timed out waiting for the login");
-        const onLogin = await rb.js(`/login/i.test(location.pathname)`);
-        if (!onLogin && !cookie && Date.now() - t0 < 20000) {
-          await rb.goto("https://www.roblox.com/login");
-          continue;
+        if (!clickedAt) {
+          const onLogin = await rb.js(`/login/i.test(location.pathname)`);
+          if (!onLogin && Date.now() - t0 < 20000) {
+            await rb.goto("https://www.roblox.com/login");
+            continue;
+          }
         }
         if (!clickedAt && (await rb.tap({ sel: 'a, button, [role="button"]', re: "^\\s*continue in browser\\s*$", maxLen: 40, noNav: false }))) {
           await sleep(900);
@@ -793,7 +795,7 @@ window.__nrg=N;return 1;})()`;
           typed = true;
           await sleep(900);
         }
-        if (typed && Date.now() - clickedAt > 8000) {
+        if (typed && !clickedAt) { // press Log In once; after that the person is in charge
           const hit = (await rb.tap({ sel: "#login-button", anchor: passSpec.sel })) || (await rb.tap({ sel: 'button, [role="button"]', re: "^\\s*log\\s?in\\s*$", anchor: passSpec.sel }));
           if (hit) {
             clickedAt = Date.now();
