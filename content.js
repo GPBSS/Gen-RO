@@ -25,7 +25,7 @@
   const LOGIN_NAME = "roblox.com/login";
   const COOKIE_MARK = "_|WARNING:-DO-NOT-SHARE-THIS"; // where the cookie starts in a user:pass:cookie line (the same as in background.js)
   const LOGIN_RE = /^log ?in$/i;
-  const DEFAULT_CONFIG = { birthday: "", usernameFormat: "nispo_xxxx", count: 1, autoClick: true, blockLogout: true, autoCheck: true, signupPage: "createaccount" };
+  const DEFAULT_CONFIG = { birthday: "", usernameFormat: "nispo_xxxx", usernameStyle: "dict", dictWords: "mixed", dictNums: "some", dictExtra: "", birthdayMode: "fixed", ageMin: 18, ageMax: 30, batchTag: "", count: 1, autoClick: true, blockLogout: true, autoCheck: true, signupPage: "createaccount" };
   const MAX_BATCH = 50; // most accounts one "Create" run can make (background.js has the same limit)
   const MAX_LOGIN_BATCH = 200; // most accounts one run of logins with user:pass can take (background.js has the same limit)
   const MAX_OPEN = 30; // most account tabs one "Login" click opens (background.js has the same limit)
@@ -100,6 +100,117 @@
   // every lowercase x in the format becomes one random letter/digit (capital X stays an x)
   const makeUsername = (format) => format.replace(/x/g, () => randomText(1));
   const makePassword = () => "Rbx@" + randomText(12, PASSWORD_CHARS) + "9";
+
+  // Word-style names: Cort3xR3b3lSpar92962, Xx_EvelynInferno2021, SkaterPortalRee86548 (always 3-20 characters, at most one _)
+  const NAME_WORDS = ["Cortex", "Rebel", "Spark", "Spar", "Skater", "Portal", "Inferno", "Shadow", "Phantom", "Viper", "Frost", "Blaze", "Storm", "Ghost", "Raven", "Titan", "Nova", "Pixel", "Turbo", "Rogue", "Cyber", "Ninja", "Dragon", "Wolf", "Falcon", "Cobra", "Hunter", "Glitch", "Neon", "Lunar", "Solar", "Comet", "Ember", "Onyx", "Vortex", "Zenith", "Echo", "Drift", "Rush", "Blitz", "Quest", "Atlas", "Orbit", "Matrix", "Knight", "Bandit", "Maverick", "Mystic", "Cosmic", "Thunder", "Sniper", "Racer", "Gamer", "Wizard", "Tiger", "Panda", "Rocket", "Turtle", "Cloud", "Flame"];
+  const NAME_FIRST = ["Evelyn", "Jasper", "Luna", "Axel", "Mia", "Kai", "Zoe", "Finn", "Ruby", "Leo", "Nora", "Milo", "Ivy", "Ezra", "Aria", "Jax", "Cleo", "Theo", "Ella", "Owen", "Lily", "Ryder", "Nico", "Stella", "Blake"];
+  const NAME_TAIL = ["Ree", "Pro", "Boy", "Kid", "Zone", "Plays", "YT", "TV", "Lord", "King", "Max", "Ace", "Bro", "Fan"];
+  const pickOf = (list) => list[randInt(list.length)];
+  const LEET = [["e", "3", 60], ["o", "0", 35], ["i", "1", 30], ["a", "4", 20]];
+  const leet = (w) => w.replace(/[eoia]/g, (ch) => {
+    const r = LEET.find((x) => x[0] === ch);
+    return randInt(100) < r[2] ? r[1] : ch;
+  });
+  function nameDigits() {
+    const k = randInt(10);
+    if (k < 3) return String(1998 + randInt(27)); // a year
+    if (k < 4) return ""; // no number
+    return randomText(2 + randInt(4), "0123456789");
+  }
+  const validName = (s) => /^[A-Za-z0-9_]{3,20}$/.test(s) && (s.match(/_/g) || []).length <= 1 && !s.startsWith("_") && !s.endsWith("_");
+  function wordName() {
+    for (let t = 0; t < 80; t++) {
+      const k = randInt(7);
+      let parts;
+      if (k === 0) parts = [pickOf(NAME_WORDS), pickOf(NAME_WORDS), pickOf(NAME_TAIL)];
+      else if (k === 1) parts = ["Xx_", pickOf(NAME_FIRST), pickOf(NAME_WORDS)];
+      else if (k === 2) parts = [pickOf(NAME_WORDS), pickOf(NAME_WORDS)];
+      else if (k === 3) parts = [pickOf(NAME_FIRST), pickOf(NAME_WORDS), pickOf(NAME_TAIL)];
+      else if (k === 4) parts = [pickOf(NAME_WORDS), "_", pickOf(NAME_FIRST)];
+      else if (k === 5) parts = [pickOf(NAME_WORDS), pickOf(NAME_WORDS), pickOf(NAME_WORDS)];
+      else parts = [pickOf(NAME_FIRST), pickOf(NAME_WORDS)];
+      const hax = randInt(100) < 35;
+      const body = parts.map((p) => (hax && /^[A-Z][a-z]/.test(p) && randInt(100) < 80 ? leet(p) : p)).join("");
+      const name = body + nameDigits();
+      if (validName(name)) return name;
+    }
+    return pickOf(NAME_WORDS) + randomText(4, "0123456789");
+  }
+
+  // Dictionary names: 2 or 3 words picked anywhere in a list of about 500 everyday words (names, animals, nature, gear,
+  // adjectives, games, food) and joined, maybe with numbers after: CarterLevel, StormFalconPixel84
+  const DICT = `
+    carter jason mike luke ryan ethan logan mason liam noah owen jack finn kai leo max sam ben tom dan alex nick
+    eric adam aaron blake cole drew dean evan gabe jake josh kyle lane miles neil paul reed seth troy wade zane
+    felix hugo ivan jonah levi nolan oscar rhys silas theo victor wyatt xander dylan elijah henry isaac jesse luna
+    mia zoe ivy ruby nora ella lily aria cleo stella emma chloe grace hazel iris jade lucy maya nina olive piper
+    quinn rose tessa vera willow evelyn clara daisy elena faith hannah isla julia river ocean forest mountain
+    valley canyon desert island meadow garden stone rock crystal diamond emerald amber coral pearl silver golden
+    copper iron steel marble granite thunder lightning storm rain snow frost ice flame fire ember ash cloud wind
+    breeze tide wave reef shore cliff cave glacier volcano comet star moon sun planet galaxy meteor aurora dawn
+    dusk twilight midnight sunrise sunset horizon mist fog dew leaf branch bloom petal thorn wolf fox bear tiger
+    lion eagle falcon hawk raven crow owl swan dove sparrow robin cobra viper python gecko lizard turtle shark
+    whale dolphin orca octopus crab lobster seal otter beaver badger rabbit hare deer moose elk bison buffalo
+    horse pony zebra panda koala monkey gorilla cheetah leopard jaguar panther lynx cougar puma coyote jackal
+    rhino hippo camel llama penguin pelican parrot toucan flamingo phoenix dragon griffin unicorn mammoth bunny
+    kitten puppy blade sword shield arrow bow spear hammer dagger lance armor helmet crown throne castle tower
+    fort bridge gate key chest coin gem jewel treasure compass anchor ship pirate sailor captain rocket turbo
+    engine motor wheel racer drift nitro boost pixel byte code cyber robot droid laser plasma neon matrix vector
+    orbit quantum fusion lantern torch candle mirror shadow ghost spirit wizard mage monk ninja samurai viking
+    spartan knight rogue ranger scout pilot driver hunter bandit swift quick rapid silent quiet brave bold mighty
+    strong fierce wild noble royal lucky happy jolly sunny cosmic mystic secret hidden ancient modern frozen
+    blazing electric atomic magic epic super ultra mega alpha omega prime elite grand great tiny giant little big
+    dark light bright shiny wicked crazy funky groovy slick smooth sharp rusty dusty misty stormy rocky sandy
+    snowy frosty fiery sparky glowing level quest rush blitz glitch combo bonus score boss arcade joystick gamer
+    player builder maker runner jumper flyer rider glider diver climber seeker finder keeper hero legend champion
+    master trick stunt flip spin twist zoom dash sprint bounce splash spark flash blaze burst pulse echo vibe
+    groove rhythm beat bass tempo melody pizza taco burger cookie donut waffle pancake muffin cupcake candy sugar
+    honey maple cherry berry mango lemon lime peach apple banana melon grape cocoa mocha latte pepper ginger
+    cinnamon cortex rebel skater portal inferno phantom titan nova onyx vortex zenith atlas maverick lunar solar
+    harbor lagoon prairie tundra jungle savanna orchard summit ridge brook creek pond lake spring autumn winter
+    summer shine gleam sparkle dazzle bubble ripple feather whisper
+  `.split(/\s+/).filter(Boolean);
+  const wordsOf = (t) => String(t || "").split(/[\s,;]+/).filter(Boolean);
+  const capWord = (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+  // a joined name must not spell one of these across a join (a word that holds one inside itself, like grape or titan, is fine)
+  const BAD_BITS = ["rape", "penis", "anus", "fuck", "shit", "cunt", "dick", "cock", "slut", "whore", "nazi", "porn", "nigg", "fag", "bitch", "sex", "tit", "thot", "boob", "pimp"];
+  const unsafeName = (name, parts) => {
+    const n = name.toLowerCase();
+    const ps = parts.map((p) => p.toLowerCase());
+    return BAD_BITS.some((b) => n.includes(b) && !ps.some((p) => p.includes(b)));
+  };
+  function dictName(cfg) {
+    const pool = [...new Set([...DICT, ...wordsOf(cfg.dictExtra).map((w) => w.toLowerCase())])];
+    for (let t = 0; t < 120; t++) {
+      const n = cfg.dictWords === "2" ? 2 : cfg.dictWords === "3" ? 3 : 2 + randInt(2);
+      const picked = [];
+      while (picked.length < n) {
+        const w = pickOf(pool);
+        if (!picked.includes(w)) picked.push(w);
+      }
+      let tail = "";
+      if (cfg.dictNums === "always") while (!tail) tail = nameDigits();
+      else if (cfg.dictNums !== "none") tail = nameDigits();
+      const name = picked.map(capWord).join("") + tail;
+      if (validName(name) && !unsafeName(name, picked)) return name;
+    }
+    throw new Error("Couldn't make a valid username from those words.");
+  }
+  function checkDict(cfg) {
+    for (const w of wordsOf(cfg.dictExtra)) if (!/^[A-Za-z0-9]+$/.test(w)) return `"${w}": only letters and digits are allowed in your own words.`;
+    return null;
+  }
+  const makeName = (cfg) => (cfg.usernameStyle === "dict" ? dictName(cfg) : cfg.usernameStyle === "format" ? makeUsername(cfg.usernameFormat) : wordName());
+
+  // a birthday (yyyy-mm-dd) of someone whose age today is between ageMin and ageMax
+  function randomBirthday(ageMin, ageMax) {
+    const n = new Date();
+    const DAY = 86400000;
+    const latest = Date.UTC(n.getUTCFullYear() - ageMin, n.getUTCMonth(), n.getUTCDate());
+    const earliest = Date.UTC(n.getUTCFullYear() - ageMax - 1, n.getUTCMonth(), n.getUTCDate()) + DAY;
+    const d = new Date(earliest + randInt(Math.floor((latest - earliest) / DAY) + 1) * DAY);
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+  }
 
   /* ---------- config checks ---------- */
 
@@ -788,6 +899,7 @@
     reveal: new Set(),
     sel: new Set(), // usernames ticked in the account list
     query: "",
+    tagFilter: "", // "" = every group, NO_TAG = accounts without a group, else that group's name
     dirty: false,
     pos: { right: 18, bottom: 84 }
   };
@@ -853,7 +965,7 @@ select{width:100%;padding:9px 10px;border-radius:9px;border:1px solid var(--line
 input:focus,textarea:focus,select:focus{border-color:var(--acc)}
 textarea{min-height:70px;resize:vertical}
 .check{flex-direction:row;align-items:center;gap:8px;color:var(--text);font-weight:500}
-.hint{min-height:16px;font-size:12px;color:var(--mut)}.hint.bad{color:var(--bad)}
+.hint{min-height:16px;font-size:12px;color:var(--mut);cursor:pointer}.hint.bad{color:var(--bad)}
 .btns{display:flex;gap:8px;flex-wrap:wrap}
 .btn{flex:1;min-width:80px;padding:9px 12px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--text);font:600 13px system-ui,sans-serif;cursor:pointer;text-align:center}
 .btn:hover{border-color:var(--acc2)}
@@ -900,6 +1012,9 @@ details.imp .btns{margin-top:8px}
 .selbar .check{flex:1;min-width:110px;font-size:12px}
 .pick{flex:none;width:15px;height:15px;margin:0;accent-color:var(--acc);cursor:pointer}
 .acc.sel{border-color:var(--acc)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tagbox{display:flex;gap:6px;align-items:center}
+select.search{appearance:auto;font-family:system-ui,sans-serif}
 .badge{flex:none;padding:1px 8px;border-radius:99px;background:var(--card2);color:var(--acc2);font-size:11px;font-weight:700}
 .hero{padding:12px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;gap:3px}
 .eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc2);font-weight:700}
@@ -1015,9 +1130,23 @@ details.imp .btns{margin-top:8px}
         </div>
       </div>
       <div class="pane" data-pane="create">
-        <label>Birthday<input type="date" id="bday" min="1900-01-01"></label>
-        <label>Username format<input type="text" id="fmt" spellcheck="false" autocomplete="off" placeholder="nispo_xxxx"></label>
-        <div class="hint" id="fmtHint"></div>
+        <label>Birthday<select id="bdayMode"><option value="fixed">The same birthday for every account</option><option value="random">A random birthday for each account</option></select></label>
+        <label id="bdayFixed">Date<input type="date" id="bday" min="1900-01-01"></label>
+        <div class="two" id="bdayRand" hidden>
+          <label>Youngest age<input type="number" id="ageMin" min="13" max="80" step="1" inputmode="numeric"></label>
+          <label>Oldest age<input type="number" id="ageMax" min="13" max="80" step="1" inputmode="numeric"></label>
+        </div>
+        <label>Username style<select id="nameStyle"><option value="dict">Dictionary words (CarterLevel)</option><option value="words">Names like Cort3xR3b3lSpar92962</option><option value="format">My own format (each x is random)</option></select></label>
+        <div id="dictWrap" hidden>
+          <div class="two">
+            <label>Words per name<select id="dictWords"><option value="mixed">2 or 3</option><option value="2">2</option><option value="3">3</option></select></label>
+            <label>Numbers at the end<select id="dictNums"><option value="some">Sometimes</option><option value="none">Never</option><option value="always">Always</option></select></label>
+          </div>
+          <label>Your own words <small class="muted">(optional, added to the dictionary)</small><input type="text" id="dictExtra" maxlength="200" spellcheck="false" autocomplete="off" placeholder="carter, level"></label>
+        </div>
+        <label id="fmtWrap">Username format<input type="text" id="fmt" spellcheck="false" autocomplete="off" placeholder="nispo_xxxx"></label>
+        <div class="hint" id="fmtHint" title="Tap for another example"></div>
+        <label>Group for new accounts <small class="muted">(optional)</small><input type="text" id="batchTag" maxlength="24" spellcheck="false" autocomplete="off" placeholder="e.g. batch 1"></label>
         <label class="check count-row">How many accounts<input type="number" id="howMany" min="1" max="50" step="1" inputmode="numeric"></label>
         <label class="check"><input type="checkbox" id="auto"> Click Continue / Sign Up for me</label>
         <label class="check"><input type="checkbox" id="blockout"> Block "Log out" in account tabs (keeps saved logins alive)</label>
@@ -1036,8 +1165,9 @@ details.imp .btns{margin-top:8px}
           <button class="btn" id="checkAll" title="Ask Roblox whether each saved login is still alive">Check all</button>
         </div>
         <div class="stat" id="stat" hidden></div>
-        <div class="fmt" role="group" aria-label="Format for Copy and Export"><span>Copy as</span><button class="seg" id="fmtUP" title="Copy and export username:password">user:pass</button><button class="seg" id="fmtFull" title="Copy and export username:password:cookie">user:pass:cookie</button></div>
+        <div class="fmt" role="group" aria-label="Format for Copy and Export"><span>Copy as</span><button class="seg" id="fmtUP" title="Copy and export username:password">user:pass</button><button class="seg" id="fmtFull" title="Copy and export username:password:cookie">user:pass:cookie</button><button class="seg" id="fmtCk" title="Copy and export only the cookie (accounts without one are left out)">cookie</button></div>
         <input class="search" id="search" type="text" placeholder="Search username" spellcheck="false" autocomplete="off">
+        <select class="search" id="tagFilter" aria-label="Show one group" title="Show only one group" hidden></select>
         <div class="selbar" id="selbar" hidden>
           <label class="check"><input type="checkbox" class="pick" id="selAll"><span id="selCount">Select all</span></label>
           <div class="acts">
@@ -1047,9 +1177,21 @@ details.imp .btns{margin-top:8px}
             <button class="mini" id="selCheck" title="Ask Roblox whether the ticked logins are still alive">Check</button>
             <button class="mini" id="selDev" title="Log the ticked accounts out of all their OTHER devices (each opens on Roblox's Security page; the login saved here stays signed in)">Log out devices</button>
             <button class="mini" id="selPw" title="Change the password of the ticked accounts (each opens on Roblox's Account Info page; the new password is saved here)">Change password</button>
+            <button class="mini" id="selTag" title="Put the ticked accounts in a group (or take them out of one)">Group</button>
             <button class="mini" id="selHide" title="Hide the ticked accounts from the list. They keep their cookie and are still checked every day">Hide</button>
             <button class="mini del" id="selDel" title="Delete the ticked accounts">Delete</button>
             <button class="mini" id="selClear" title="Untick everything">Clear</button>
+          </div>
+        </div>
+        <div class="card" id="tagBox" hidden>
+          <b>Group</b>
+          <div class="muted" id="tagWho"></div>
+          <input type="text" id="tagName" list="tagList" maxlength="24" placeholder="Group name, e.g. batch 1" spellcheck="false" autocomplete="off">
+          <datalist id="tagList"></datalist>
+          <div class="btns">
+            <button class="btn primary" id="tagApply">Put in group</button>
+            <button class="btn" id="tagRemove" title="Take the ticked accounts out of their group">Remove group</button>
+            <button class="btn" id="tagCancel">Cancel</button>
           </div>
         </div>
         <div class="card" id="pwBox" hidden>
@@ -1114,7 +1256,7 @@ details.imp .btns{margin-top:8px}
           <label class="dr-sel">${ic("globe")}<select id="signupPage" aria-label="Signup page" title="Where each signup starts. If the birthday can't be set on one, the other page is tried once."><option value="createaccount">roblox.com/CreateAccount</option><option value="home">roblox.com (home page)</option></select></label>
         </div>
         <div class="dr-field"><small>Copy accounts as</small>
-          <label class="dr-sel">${ic("copy")}<select id="drCopy" aria-label="Copy accounts as"><option value="full">user:pass:cookie</option><option value="userpass">user:pass</option></select></label>
+          <label class="dr-sel">${ic("copy")}<select id="drCopy" aria-label="Copy accounts as"><option value="full">user:pass:cookie</option><option value="userpass">user:pass</option><option value="cookie">cookie only</option></select></label>
         </div>
       </div>
       <div class="dr-menu">
@@ -1160,8 +1302,11 @@ details.imp .btns{margin-top:8px}
   }
 
   // one line per account, in the format picked with the "Copy as" switch
-  const accountLine = (a) => (state.copyFormat === "userpass" ? `${a.username}:${a.password}` : `${a.username}:${a.password}:${a.cookie || ""}`);
-  const fmtName = () => (state.copyFormat === "userpass" ? "user:pass" : "user:pass:cookie");
+  const accountLine = (a) => (state.copyFormat === "userpass" ? `${a.username}:${a.password}` : state.copyFormat === "cookie" ? a.cookie || "" : `${a.username}:${a.password}:${a.cookie || ""}`);
+  const fmtName = () => (state.copyFormat === "userpass" ? "user:pass" : state.copyFormat === "cookie" ? "cookie only" : "user:pass:cookie");
+  const linesOf = (list) => list.map(accountLine).filter(Boolean).join("\n");
+  const COPY_FORMATS = ["full", "userpass", "cookie"];
+  const asFormat = (v) => (COPY_FORMATS.includes(v) ? v : "full");
 
   async function copyText(text) {
     try {
@@ -1296,9 +1441,38 @@ details.imp .btns{margin-top:8px}
   }
 
   // the accounts that match the search box
+  const NO_TAG = "\u0000none";
+  const tagMatch = (a) => !state.tagFilter || (state.tagFilter === NO_TAG ? !a.tag : a.tag === state.tagFilter);
+  const allTags = () => [...new Set(state.accounts.map((a) => a.tag).filter(Boolean))].sort((x, y) => x.localeCompare(y));
   function shown() {
     const q = norm(state.query);
-    return state.accounts.filter((a) => (state.showHidden || !a.hidden) && (!q || norm(a.username).includes(q)));
+    return state.accounts.filter((a) => (state.showHidden || !a.hidden) && tagMatch(a) && (!q || norm(a.username).includes(q)));
+  }
+  // the group menu above the list (only there when some account has a group)
+  function renderTags() {
+    const sel = $("#tagFilter");
+    const tags = allTags();
+    sel.hidden = !tags.length;
+    if (state.tagFilter && state.tagFilter !== NO_TAG && !tags.includes(state.tagFilter)) state.tagFilter = "";
+    if (!tags.length) state.tagFilter = "";
+    const count = (f) => state.accounts.filter((a) => (f === NO_TAG ? !a.tag : a.tag === f)).length;
+    sel.textContent = "";
+    const add = (value, text) => {
+      const o = document.createElement("option");
+      o.value = value;
+      o.textContent = text;
+      sel.appendChild(o);
+    };
+    add("", `All groups (${state.accounts.length})`);
+    for (const t of tags) add(t, `${t} (${count(t)})`);
+    add(NO_TAG, `No group (${count(NO_TAG)})`);
+    sel.value = state.tagFilter;
+    $("#tagList").textContent = "";
+    for (const t of tags) {
+      const o = document.createElement("option");
+      o.value = t;
+      $("#tagList").appendChild(o);
+    }
   }
 
   // forgets ticked accounts that no longer exist
@@ -1361,6 +1535,7 @@ details.imp .btns{margin-top:8px}
       dot.title = h.tip;
       if (h.cls === "off") dot.disabled = true;
       top.append(pick, dot, mk("span", "uname", a.username + (a.hidden ? " (hidden)" : "")));
+      if (a.tag) top.appendChild(mk("span", "badge", a.tag));
       const acts = mk("div", "acts");
       const openBtn = mk("button", "mini open", "Open");
       openBtn.dataset.act = "open";
@@ -1388,7 +1563,7 @@ details.imp .btns{margin-top:8px}
       const when = new Date(a.createdAt || Date.now()).toLocaleString([], {
         month: "short", day: "numeric", hour: "2-digit", minute: "2-digit"
       });
-      let detail = `saved ${when}`;
+      let detail = `saved ${when}${a.birthday ? `  ·  born ${a.birthday}` : ""}`;
       if (state.reveal.has(a.username)) {
         const c = a.cookie || "";
         detail += `\npass: ${a.password}\ncookie: ${c ? c.slice(0, 40) + "..." + c.slice(-6) : "(none)"}`;
@@ -1430,10 +1605,11 @@ details.imp .btns{margin-top:8px}
 
   function render() {
     watchWait();
-    $("#fmtUP").classList.toggle("on", state.copyFormat === "userpass");
-    $("#fmtFull").classList.toggle("on", state.copyFormat !== "userpass");
-    $("#fmtUP").setAttribute("aria-pressed", String(state.copyFormat === "userpass"));
-    $("#fmtFull").setAttribute("aria-pressed", String(state.copyFormat !== "userpass"));
+    renderTags();
+    for (const [id, f] of [["#fmtUP", "userpass"], ["#fmtFull", "full"], ["#fmtCk", "cookie"]]) {
+      $(id).classList.toggle("on", state.copyFormat === f);
+      $(id).setAttribute("aria-pressed", String(state.copyFormat === f));
+    }
     $("#export").title = `Download all accounts as ${fmtName()}`;
     $("#copyAll").title = `Copy all accounts as ${fmtName()}`;
     $("#selExport").title = `Download the ticked accounts as ${fmtName()}`;
@@ -1495,7 +1671,7 @@ details.imp .btns{margin-top:8px}
     u.classList.toggle("none", !me);
     u.title = me ? "Show this tab's account in the Accounts list" : "This tab isn't signed in as one of the saved accounts";
     $("#drUserName").textContent = me ? me.username : "No account in this tab";
-    $("#drCopy").value = state.copyFormat === "userpass" ? "userpass" : "full";
+    $("#drCopy").value = state.copyFormat;
     const acc = me ? state.accounts.find((a) => norm(a.username) === norm(me.username)) : null;
     const h = acc ? health(acc) : null;
     $("#hMe").textContent = me ? me.username : "Not an account tab";
@@ -1551,6 +1727,14 @@ details.imp .btns{margin-top:8px}
   function fillForm() {
     $("#bday").value = parseBirthday(state.config.birthday) ? state.config.birthday : "";
     $("#fmt").value = state.config.usernameFormat || "";
+    $("#bdayMode").value = state.config.birthdayMode === "random" ? "random" : "fixed";
+    $("#ageMin").value = String(state.config.ageMin);
+    $("#ageMax").value = String(state.config.ageMax);
+    $("#nameStyle").value = ["dict", "format"].includes(state.config.usernameStyle) ? state.config.usernameStyle : "words";
+    $("#dictWords").value = ["2", "3"].includes(String(state.config.dictWords)) ? String(state.config.dictWords) : "mixed";
+    $("#dictNums").value = ["none", "always"].includes(state.config.dictNums) ? state.config.dictNums : "some";
+    $("#dictExtra").value = state.config.dictExtra || "";
+    $("#batchTag").value = state.config.batchTag || "";
     $("#signupPage").value = pageOf(state.config.signupPage);
     $("#howMany").value = String(Number.isInteger(state.config.count) ? state.config.count : 1);
     $("#auto").checked = !!state.config.autoClick;
@@ -1563,6 +1747,14 @@ details.imp .btns{margin-top:8px}
     return {
       birthday: $("#bday").value.trim(),
       usernameFormat: $("#fmt").value.trim(),
+      birthdayMode: $("#bdayMode").value === "random" ? "random" : "fixed",
+      ageMin: $("#ageMin").value.trim(),
+      ageMax: $("#ageMax").value.trim(),
+      usernameStyle: ["dict", "format"].includes($("#nameStyle").value) ? $("#nameStyle").value : "words",
+      dictWords: ["2", "3"].includes($("#dictWords").value) ? $("#dictWords").value : "mixed",
+      dictNums: ["none", "always"].includes($("#dictNums").value) ? $("#dictNums").value : "some",
+      dictExtra: $("#dictExtra").value.trim().slice(0, 200),
+      batchTag: $("#batchTag").value.trim().slice(0, 24),
       signupPage: pageOf($("#signupPage").value),
       count: $("#howMany").value.trim(),
       autoClick: $("#auto").checked,
@@ -1580,9 +1772,19 @@ details.imp .btns{margin-top:8px}
   function checkForm() {
     const cfg = readForm();
     const hint = $("#fmtHint");
-    const problem = checkFormat(cfg.usernameFormat);
+    $("#fmtWrap").hidden = cfg.usernameStyle !== "format";
+    $("#dictWrap").hidden = cfg.usernameStyle !== "dict";
+    $("#bdayFixed").hidden = cfg.birthdayMode === "random";
+    $("#bdayRand").hidden = cfg.birthdayMode !== "random";
+    const problem = cfg.usernameStyle === "format" ? checkFormat(cfg.usernameFormat) : cfg.usernameStyle === "dict" ? checkDict(cfg) : null;
     hint.className = "hint" + (problem ? " bad" : "");
-    hint.textContent = problem || `Example: ${makeUsername(cfg.usernameFormat)}`;
+    let example = "";
+    if (!problem) {
+      try {
+        example = makeName(cfg);
+      } catch {}
+    }
+    hint.textContent = problem || (example ? `Example: ${example}   (tap for another)` : "Couldn't make an example name.");
     const n = parseCount(cfg.count);
     $("#create").textContent = n && n > 1 ? `Create ${n} accounts` : "Create account";
     return problem;
@@ -1590,12 +1792,18 @@ details.imp .btns{margin-top:8px}
 
   function validForm() {
     const cfg = readForm();
-    if (!parseBirthday(cfg.birthday)) return { error: "Pick a valid birthday first." };
-    const problem = checkFormat(cfg.usernameFormat);
+    let ages = {};
+    if (cfg.birthdayMode === "random") {
+      const lo = /^\d{1,2}$/.test(cfg.ageMin) ? Number(cfg.ageMin) : NaN;
+      const hi = /^\d{1,2}$/.test(cfg.ageMax) ? Number(cfg.ageMax) : NaN;
+      if (!(lo >= 13 && hi <= 80 && lo <= hi)) return { error: "Ages: whole numbers from 13 to 80, youngest not above oldest." };
+      ages = { ageMin: lo, ageMax: hi };
+    } else if (!parseBirthday(cfg.birthday)) return { error: "Pick a valid birthday first." };
+    const problem = cfg.usernameStyle === "format" ? checkFormat(cfg.usernameFormat) : cfg.usernameStyle === "dict" ? checkDict(cfg) : null;
     if (problem) return { error: problem };
     const count = parseCount(cfg.count);
     if (!count) return { error: `How many accounts: a whole number from 1 to ${MAX_BATCH}.` };
-    return { value: { ...cfg, count } };
+    return { value: { ...cfg, ...ages, count } };
   }
 
   async function saveConfig(cfg) {
@@ -1650,14 +1858,19 @@ details.imp .btns{margin-top:8px}
   /* ---------- actions ---------- */
 
   // `count` different credentials in the chosen format (names already saved here are left out)
-  function makeCredentials(format, count) {
+  function makeCredentials(cfg, count) {
     const taken = new Set(state.accounts.map((a) => norm(a.username)));
     const out = [];
     for (let tries = 0; out.length < count && tries < count * 40 + 40; tries++) {
-      const username = makeUsername(format);
+      let username;
+      try {
+        username = makeName(cfg);
+      } catch {
+        break;
+      }
       if (taken.has(norm(username))) continue;
       taken.add(norm(username));
-      out.push({ username, password: makePassword() });
+      out.push({ username, password: makePassword(), ...(cfg.birthdayMode === "random" ? { birthday: randomBirthday(cfg.ageMin, cfg.ageMax) } : {}) });
     }
     return out;
   }
@@ -1720,18 +1933,19 @@ details.imp .btns{margin-top:8px}
     if (form.error) return toast(form.error, "warn");
     await saveConfig(form.value);
     const count = form.value.count;
-    const creds = makeCredentials(form.value.usernameFormat, count);
+    const creds = makeCredentials(form.value, count);
     if (creds.length < count) {
       return toast(
         creds.length
-          ? `That format only makes ${creds.length} different names - add more x's or lower the number.`
+          ? `That style only makes ${creds.length} different names - add more x's or lower the number.`
           : "Couldn't make a new name from that format - add more x's.",
         "warn"
       );
     }
-    const [{ username, password }, ...rest] = creds;
+    const [{ username, password, birthday }, ...rest] = creds;
+    const tag = form.value.batchTag;
 
-    let res = await send({ type: "begin", username, password, count, queue: rest, force: false });
+    let res = await send({ type: "begin", username, password, birthday, tag, count, queue: rest, force: false });
     if (res.needsConfirm) {
       const go = confirm(
         "This window is already signed in to Roblox.\n\n" +
@@ -1739,7 +1953,7 @@ details.imp .btns{margin-top:8px}
           "Use an incognito window (allow the extension there) or sign out first.\n\nStart anyway?"
       );
       if (!go) return;
-      res = await send({ type: "begin", username, password, count, queue: rest, force: true });
+      res = await send({ type: "begin", username, password, birthday, tag, count, queue: rest, force: true });
     }
     if (!res.ok) return toast(res.error || "Couldn't start.", "warn");
 
@@ -1761,9 +1975,10 @@ details.imp .btns{margin-top:8px}
 
   // downloads accounts as lines in the picked format (username:password:cookie unless "Copy as" says user:pass)
   function download(list, label) {
-    const text = list.map(accountLine).join("\n") + "\n";
+    const text = linesOf(list) + "\n";
+    if (!text.trim()) return toast("None of those accounts has a cookie to export.", "warn");
     const d = new Date();
-    const name = `roblox-accounts${label ? "-" + label : ""}${state.copyFormat === "userpass" ? "-user-pass" : ""}-${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}.txt`;
+    const name = `roblox-accounts${label ? "-" + label : ""}${state.copyFormat === "userpass" ? "-user-pass" : state.copyFormat === "cookie" ? "-cookies" : ""}-${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}.txt`;
     const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
     const a = document.createElement("a");
     a.href = url;
@@ -1773,9 +1988,12 @@ details.imp .btns{margin-top:8px}
     toast(`Exported ${list.length} account${list.length === 1 ? "" : "s"} (${fmtName()})`, "ok");
   }
 
+  // Export all / Copy all: everything, or only the group picked in the filter
+  const scope = () => state.accounts.filter(tagMatch);
   function exportAll() {
-    if (!state.accounts.length) return toast("Nothing to export yet.", "warn");
-    download(state.accounts, "");
+    const list = scope();
+    if (!list.length) return toast("Nothing to export yet.", "warn");
+    download(list, state.tagFilter && state.tagFilter !== NO_TAG ? state.tagFilter.replace(/[^\w-]+/g, "_") : "");
   }
 
   const ticked = () => state.accounts.filter((a) => state.sel.has(a.username));
@@ -1901,12 +2119,13 @@ details.imp .btns{margin-top:8px}
       toast(`Signup page: ${pageName(pageOf(state.config.signupPage))}`, "ok");
     });
 
-    for (const id of ["#bday", "#fmt", "#howMany", "#auto", "#blockout", "#autocheck"]) {
+    for (const id of ["#bday", "#fmt", "#howMany", "#auto", "#blockout", "#autocheck", "#bdayMode", "#ageMin", "#ageMax", "#nameStyle", "#dictWords", "#dictNums", "#dictExtra", "#batchTag"]) {
       $(id).addEventListener("input", () => {
         state.dirty = true;
         checkForm();
       });
     }
+    $("#fmtHint").addEventListener("click", checkForm);
     $("#saveCfg").addEventListener("click", async () => {
       const form = validForm();
       if (form.error) return toast(form.error, "warn");
@@ -1943,8 +2162,9 @@ details.imp .btns{margin-top:8px}
 
     $("#export").addEventListener("click", exportAll);
     $("#copyAll").addEventListener("click", async () => {
-      if (!state.accounts.length) return toast("Nothing to copy yet.", "warn");
-      toast((await copyText(state.accounts.map(accountLine).join("\n"))) ? `Copied all ${state.accounts.length} accounts (${fmtName()})` : "Couldn't copy", "ok");
+      const list = scope();
+      if (!list.length) return toast("Nothing to copy yet.", "warn");
+      toast((await copyText(linesOf(list))) ? `Copied ${state.tagFilter ? "the group's" : "all"} ${list.length} account${list.length === 1 ? "" : "s"} (${fmtName()})` : "Couldn't copy", "ok");
     });
     const pausedNote = (r) => `Roblox asked for a pause - checking carries on about ${hhmm(r.pausedUntil)}`;
     const checkAllNow = async () => {
@@ -1955,6 +2175,34 @@ details.imp .btns{margin-top:8px}
     };
     $("#checkAll").addEventListener("click", checkAllNow);
     $("#hCheck").addEventListener("click", checkAllNow);
+    $("#tagFilter").addEventListener("change", (e) => {
+      state.tagFilter = e.target.value;
+      renderList();
+      renderSel();
+    });
+    $("#selTag").addEventListener("click", () => {
+      const list = ticked();
+      if (!list.length) return;
+      $("#tagWho").textContent = `${list.length} ticked account${list.length === 1 ? "" : "s"}`;
+      $("#tagName").value = "";
+      $("#tagBox").hidden = false;
+      $("#tagName").focus();
+    });
+    $("#tagCancel").addEventListener("click", () => ($("#tagBox").hidden = true));
+    const applyTag = async (tag) => {
+      const names = ticked().map((a) => a.username);
+      if (!names.length) return;
+      const r = await send({ type: "tagMany", usernames: names, tag });
+      if (r.error) return toast(r.error, "warn");
+      $("#tagBox").hidden = true;
+      toast(tag ? `${r.changed} account${r.changed === 1 ? "" : "s"} put in "${tag}"` : `${r.changed} account${r.changed === 1 ? "" : "s"} taken out of their group`, "ok");
+    };
+    $("#tagApply").addEventListener("click", () => {
+      const t = $("#tagName").value.trim().slice(0, 24);
+      if (!t) return toast("Type a group name first.", "warn");
+      applyTag(t);
+    });
+    $("#tagRemove").addEventListener("click", () => applyTag(""));
     $("#search").addEventListener("input", (e) => {
       state.query = e.target.value;
       renderList();
@@ -2006,18 +2254,18 @@ details.imp .btns{margin-top:8px}
       toast(`Opening ${r.opening} account${r.opening === 1 ? "" : "s"}, each in its own tab${notes.length ? ` (${notes.join("; ")})` : ""}`, "ok");
     });
     const setCopyFormat = async (fmt) => {
-      state.copyFormat = fmt === "userpass" ? "userpass" : "full";
+      state.copyFormat = asFormat(fmt);
       render();
       try {
         await chrome.storage.local.set({ copyFormat: state.copyFormat });
       } catch {}
     };
-    for (const [id, fmt] of [["#fmtUP", "userpass"], ["#fmtFull", "full"]]) $(id).addEventListener("click", () => setCopyFormat(fmt));
+    for (const [id, fmt] of [["#fmtUP", "userpass"], ["#fmtFull", "full"], ["#fmtCk", "cookie"]]) $(id).addEventListener("click", () => setCopyFormat(fmt));
     $("#drCopy").addEventListener("change", (e) => setCopyFormat(e.target.value));
     $("#selCopy").addEventListener("click", async () => {
       const list = ticked();
       if (!list.length) return;
-      toast((await copyText(list.map(accountLine).join("\n"))) ? `Copied ${list.length} ticked account${list.length === 1 ? "" : "s"} (${fmtName()})` : "Couldn't copy", "ok");
+      toast((await copyText(linesOf(list))) ? `Copied ${list.length} ticked account${list.length === 1 ? "" : "s"} (${fmtName()})` : "Couldn't copy", "ok");
     });
     $("#selExport").addEventListener("click", () => {
       const list = ticked();
@@ -2254,7 +2502,7 @@ details.imp .btns{margin-top:8px}
 
   async function step(p) {
     const cfg = state.config;
-    const bday = parseBirthday(cfg.birthday);
+    const bday = parseBirthday(p.birthday || cfg.birthday);
     // a signup that already had its birthday set only skips it while the dropdowns still show it (a reloaded page starts empty)
     if (p.birthdayDone && !F.birthdayDone && (!bday || birthdayHolds(bday))) F.birthdayDone = true;
 
@@ -2723,7 +2971,7 @@ details.imp .btns{margin-top:8px}
     const s = await chrome.storage.local.get(["config", "accounts", "pending", "batch", "lastBatch", "ui", "open", "checkQueue", "checkBackoff", "copyFormat", "devTask", "lastDev"]);
     state.devTask = s.devTask || null;
     state.lastDev = s.lastDev || null;
-    state.copyFormat = s.copyFormat === "userpass" ? "userpass" : "full";
+    state.copyFormat = asFormat(s.copyFormat);
     state.config = { ...DEFAULT_CONFIG, ...(s.config || {}) };
     state.accounts = Array.isArray(s.accounts) ? s.accounts : [];
     state.pending = s.pending || null;
@@ -2752,7 +3000,7 @@ details.imp .btns{margin-top:8px}
         state.accounts = ch.accounts.newValue || [];
         pruneSel();
       }
-      if (ch.copyFormat) state.copyFormat = ch.copyFormat.newValue === "userpass" ? "userpass" : "full";
+      if (ch.copyFormat) state.copyFormat = asFormat(ch.copyFormat.newValue);
       if (ch.batch) state.batch = ch.batch.newValue || null;
       if (ch.lastBatch) state.lastBatch = ch.lastBatch.newValue || null;
       if (ch.devTask) state.devTask = ch.devTask.newValue || null;

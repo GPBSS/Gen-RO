@@ -575,7 +575,8 @@ chrome.alarms.onAlarm.addListener((a) => {
 const validCred = (c) =>
   !!c &&
   typeof c.username === "string" && /^[A-Za-z0-9_]{3,20}$/.test(c.username) &&
-  typeof c.password === "string" && c.password.length >= 1 && c.password.length <= 200;
+  typeof c.password === "string" && c.password.length >= 1 && c.password.length <= 200 &&
+  (c.birthday == null || /^\d{4}-\d{2}-\d{2}$/.test(c.birthday));
 
 // Inside the lock. Ends the batch and keeps a short note of how it went (the Create tab shows it).
 async function endBatch(batch, why) {
@@ -792,6 +793,8 @@ async function nextInBatch(batch, prev, prevCookie, storeId, skipped = false) {
     id: crypto.randomUUID(),
     username: creds.username,
     password: creds.password,
+    ...(creds.birthday ? { birthday: creds.birthday } : {}),
+    ...(batch.tag ? { tag: batch.tag } : {}),
     cookieBefore: prevCookie, // the login just saved can never count as the next one
     storeId,
     tabId: prev.tabId,
@@ -830,9 +833,15 @@ async function commit(pending, cookie, storeId = pending.storeId) {
     cookie,
     jar: {},
     source: pending.mode === "login" ? "added" : "created",
-    createdAt: Date.now()
+    createdAt: Date.now(),
+    ...(pending.birthday ? { birthday: pending.birthday } : {}),
+    ...(pending.tag ? { tag: pending.tag } : {})
   };
   const key = account.username.toLowerCase();
+  if (!account.tag) {
+    const old = accounts.find((a) => a.username.toLowerCase() === key && a.tag);
+    if (old) account.tag = old.tag; // a renewed login keeps its group
+  }
   if (accounts.some((a) => a.username.toLowerCase() === key && a.hidden)) account.hidden = true; // stays hidden when its login is renewed
   const next = [account, ...accounts.filter((a) => a.username.toLowerCase() !== key)];
   await store.set({
@@ -992,6 +1001,8 @@ const handlers = {
     if (!Number.isInteger(total) || total < 1 || total > most) return { error: `Pick from 1 to ${most} accounts.` };
     const queue = Array.isArray(msg.queue) ? msg.queue : [];
     if (queue.length !== total - 1 || !queue.every(validCred)) return { error: "Couldn't set up the batch." };
+    if (msg.birthday != null && !/^\d{4}-\d{2}-\d{2}$/.test(msg.birthday)) return { error: "Couldn't set up the batch." };
+    const tag = typeof msg.tag === "string" ? msg.tag.trim().slice(0, 24) : "";
     const storeId = await storeIdForTab(tabId);
     const cookieBefore = await readCookie(storeId);
     if (cookieBefore && !msg.force) return { needsConfirm: true };
@@ -1002,7 +1013,8 @@ const handlers = {
             total,
             done: 0,
             ...(msg.mode === "login" ? { mode: "login" } : {}), // a batch of logins with user:pass: every account goes through the login page
-            queue: queue.map((c) => ({ username: c.username, password: c.password }))
+            ...(tag ? { tag } : {}),
+            queue: queue.map((c) => ({ username: c.username, password: c.password, ...(c.birthday ? { birthday: c.birthday } : {}) }))
           }
         : null;
     await store.set({
@@ -1010,6 +1022,8 @@ const handlers = {
         id: crypto.randomUUID(),
         username: String(msg.username),
         password: String(msg.password),
+        ...(msg.birthday ? { birthday: msg.birthday } : {}),
+        ...(tag ? { tag } : {}),
         cookieBefore,
         storeId,
         tabId,
@@ -1218,6 +1232,28 @@ const handlers = {
       if (set.has(lower(a.username)) && !!a.hidden !== hidden) {
         if (hidden) a.hidden = true;
         else delete a.hidden;
+        n++;
+      }
+    }
+    await store.set({ accounts });
+    return { ok: true, changed: n };
+  },
+
+  // "Group" on a selection: a name puts the accounts in that group, an empty name takes them out of theirs
+  async tagMany(msg) {
+    const set = new Set((Array.isArray(msg.usernames) ? msg.usernames : []).map(lower));
+    const tag = typeof msg.tag === "string" ? msg.tag.trim().slice(0, 24) : "";
+    const { accounts = [] } = await store.get("accounts");
+    let n = 0;
+    for (const a of accounts) {
+      if (!set.has(lower(a.username))) continue;
+      if (tag) {
+        if (a.tag !== tag) {
+          a.tag = tag;
+          n++;
+        }
+      } else if (a.tag) {
+        delete a.tag;
         n++;
       }
     }
